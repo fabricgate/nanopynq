@@ -193,3 +193,103 @@ def test_js_without_a_family_loads_as_before():
     """A nanopynq-design/1 file has no family: no readiness check, the CRC check for any device."""
     assert _load(status=NOT_READY_9K) == ERASING
     assert "CRC error" in _load(status=READY_9K | CRC)["message"]
+
+
+_HARDENING = """
+const j = require(process.argv[1]);
+(async () => {
+  const out = {};
+
+  // 1. Mpsse._read() and _drain() time out on a stalled transferIn and check status/data
+  const hangingUsb = { transferIn: () => new Promise(() => {}) };
+  const mHang = new j.Mpsse(hangingUsb, 64, 40);
+  out.readTimeout = await mHang._read(1).then(() => "ok", (e) => e.message);
+  out.drainTimeout = await mHang._drain().then(() => "ok", (e) => e.message);
+
+  const stallUsb = { transferIn: async () => ({ status: "stall", data: null }) };
+  const mStall = new j.Mpsse(stallUsb, 64, 100);
+  out.readStall = await mStall._read(1).then(() => "ok", (e) => `${e.name}: ${e.message}`);
+  out.drainStall = await mStall._drain().then(() => "ok", (e) => `${e.name}: ${e.message}`);
+
+  // 2. Mpsse.open() cleans up interface/device on setup failure and waits >= 40 ms settle delay on success
+  const failLog = [];
+  const failUsb = {
+    configuration: { interfaces: [{ alternate: { endpoints: [{ direction: "in", packetSize: 64 }] } }] },
+    async open() { failLog.push("open"); },
+    async claimInterface(i) { failLog.push("claim:" + i); },
+    async controlTransferOut() { throw new Error("ctrl failed"); },
+    async releaseInterface(i) { failLog.push("release:" + i); },
+    async close() { failLog.push("close"); },
+  };
+  out.openErr = await j.Mpsse.open(failUsb).then(() => "ok", (e) => e.message);
+  out.openCleanup = failLog;
+
+  let ctrlDoneAt = 0, drainAt = 0;
+  const okUsb = {
+    configuration: { interfaces: [{ alternate: { endpoints: [{ direction: "in", packetSize: 512 }] } }] },
+    async open() {},
+    async claimInterface() {},
+    async controlTransferOut() { ctrlDoneAt = Date.now(); },
+    async transferIn() {
+      if (!drainAt) drainAt = Date.now();
+      return { status: "ok", data: new DataView(Uint8Array.from([1, 0x60]).buffer) };
+    },
+    async transferOut(ep, b) { return { status: "ok", bytesWritten: b.length }; },
+  };
+  await j.Mpsse.open(okUsb);
+  out.settleMs = drainAt - ctrlDoneAt;
+
+  // 3. parseFs() parity with gowin.py: trims, skips blank lines, requires // for comments, rejects empty
+  const parsed = j.parseFs("\\n  // comment\\n\\n  10100101  \\n\\n00001111\\n");
+  out.parseBytes = [...parsed.data];
+  out.parseEmpty = (() => { try { j.parseFs("\\n// only comments\\n"); return "ok"; } catch (e) { return e.message; } })();
+  out.parseSingleSlash = (() => { try { j.parseFs("/ not a comment\\n10100101\\n"); return "ok"; } catch (e) { return e.message; } })();
+
+  // GowinSram.load() rejects empty .fs before touching the FPGA
+  const erased = [];
+  const sramEmpty = new j.GowinSram(new j.Mpsse(okUsb, 512));
+  sramEmpty.cmd = async (c) => { erased.push(c); };
+  out.loadEmptyErr = await sramEmpty.load("\\n// empty\\n").then(() => "ok", (e) => e.message);
+  out.loadEmptyCmds = erased;
+
+  // GowinSram._dr() marks m._stale = true on failure
+  let writes = 0;
+  const drFailUsb = {
+    async transferOut(ep, b) {
+      writes++;
+      if (writes >= 2) throw new Error("usb dropped");
+      return { status: "ok", bytesWritten: b.length };
+    },
+    async transferIn() { return { status: "ok", data: new DataView(Uint8Array.from([1, 0x60]).buffer) }; },
+  };
+  const mDr = new j.Mpsse(drFailUsb, 64, 100);
+  out.drErr = await new j.GowinSram(mDr)._dr(Uint8Array.from([1, 2, 3])).then(() => "ok", (e) => e.message);
+  out.drStale = mDr._stale;
+
+  // 4. 32-bit address bounds in command() and JtagBridge
+  const bridge = new j.JtagBridge(new j.Mpsse(okUsb, 512));
+  const badAddrs = [-4, 0x100000000, 0x100000004, 1.5, NaN, 2];
+  out.cmdBad = badAddrs.map((a) => { try { j.command(a); return "ok"; } catch (e) { return e.name; } });
+  out.readBad = await Promise.all(badAddrs.map((a) => bridge.read(a).then(() => "ok", (e) => e.name)));
+  out.writeBad = await Promise.all(badAddrs.map((a) => bridge.write(a, 0).then(() => "ok", (e) => e.name)));
+
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+def test_js_jtag_hardening():
+    out = json.loads(node(_HARDENING, str(JS)))
+    assert "timeout" in out["readTimeout"] and "timeout" in out["drainTimeout"]
+    assert out["readStall"] == "Error: USB read: stall" and out["drainStall"] == "Error: USB read: stall"
+    assert out["openErr"] == "ctrl failed"
+    assert out["openCleanup"] == ["open", "claim:0", "release:0", "close"]
+    assert out["settleMs"] >= 40
+    assert out["parseBytes"] == [0xA5, 0x0F]
+    assert "no bitstream lines" in out["parseEmpty"]
+    assert "not a .fs file" in out["parseSingleSlash"]
+    assert "no bitstream lines" in out["loadEmptyErr"] and out["loadEmptyCmds"] == []
+    assert out["drErr"] == "usb dropped" and out["drStale"] is True
+    assert out["cmdBad"] == ["RangeError"] * 6
+    assert out["readBad"] == ["RangeError"] * 6
+    assert out["writeBad"] == ["RangeError"] * 6

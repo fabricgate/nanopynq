@@ -54,40 +54,73 @@ class Mpsse {
   }
 
   static async open(usb) {
-    await usb.open();
-    if (usb.configuration === null) await usb.selectConfiguration(1);
-    await usb.claimInterface(0);
-    const ep = usb.configuration.interfaces[0].alternate.endpoints.find((e) => e.direction === "in");
-    const m = new Mpsse(usb, ep ? ep.packetSize : 64);
-    // reset, purge RX, purge TX, latency timer 2 ms, bitmode reset, MPSSE
-    for (const [req, val] of [[0x00, 0], [0x00, 1], [0x00, 2], [0x09, 2], [0x0b, 0x0000], [0x0b, 0x0200 | DIR]]) {
-      await usb.controlTransferOut({ requestType: "vendor", recipient: "device", request: req, value: val, index: IFACE_INDEX });
+    let opened = false, claimed = false;
+    try {
+      await usb.open();
+      opened = true;
+      if (usb.configuration === null) await usb.selectConfiguration(1);
+      await usb.claimInterface(0);
+      claimed = true;
+      const ep = usb.configuration.interfaces[0].alternate.endpoints.find((e) => e.direction === "in");
+      const m = new Mpsse(usb, ep ? ep.packetSize : 64);
+      // reset, purge RX, purge TX, latency timer 2 ms, bitmode reset, MPSSE
+      for (const [req, val] of [[0x00, 0], [0x00, 1], [0x00, 2], [0x09, 2], [0x0b, 0x0000], [0x0b, 0x0200 | DIR]]) {
+        await usb.controlTransferOut({ requestType: "vendor", recipient: "device", request: req, value: val, index: IFACE_INDEX });
+      }
+      await new Promise((r) => setTimeout(r, 50)); // let the debugger settle into MPSSE mode (as mpsse.py)
+      await m._drain();
+      await m._write([0x85, 0x86, 5, 0, 0x80, 0x08, DIR]); // loopback off, divisor 5 (TCK ignores it), pins
+      return m;
+    } catch (e) {
+      if (claimed) try { await usb.releaseInterface(0); } catch {}
+      if (opened) try { await usb.close(); } catch {}
+      throw e;
     }
-    await m._drain();
-    await m._write([0x85, 0x86, 5, 0, 0x80, 0x08, DIR]); // loopback off, divisor 5 (TCK ignores it), pins
-    return m;
   }
 
   async _write(bytes) {
     const r = await this.usb.transferOut(EP_OUT, Uint8Array.from(bytes));
-    if (r.status !== "ok" || r.bytesWritten !== bytes.length) throw new Error(`USB write: ${r.status}, ${r.bytesWritten}/${bytes.length}`);
+    if (!r || r.status !== "ok" || r.bytesWritten !== bytes.length) {
+      throw new Error(`USB write: ${r ? r.status : "empty"}, ${r ? r.bytesWritten : 0}/${bytes.length}`);
+    }
+  }
+
+  async _transferIn(timeoutMs) {
+    if (timeoutMs <= 0) throw new Error("timeout: USB read timed out");
+    let timer;
+    try {
+      const r = await Promise.race([
+        this.usb.transferIn(EP_IN, 512 * 8),
+        new Promise((_, reject) => { timer = setTimeout(() => reject(new Error("timeout: USB read timed out")), timeoutMs); }),
+      ]);
+      if (!r || r.status !== "ok" || r.data == null) throw new Error(`USB read: ${r ? r.status : "empty"}`);
+      return r;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 
   async _read(n) {
     const out = [];
     const end = Date.now() + this.timeoutMs;
-    while (out.length < n && Date.now() < end) {
-      const r = await this.usb.transferIn(EP_IN, 512 * 8);
+    while (out.length < n) {
+      const left = end - Date.now();
+      if (left <= 0) break;
+      const r = await this._transferIn(left);
       const raw = new Uint8Array(r.data.buffer, r.data.byteOffset, r.data.byteLength);
-      for (let i = 0; i < raw.length; i += this.pkt) out.push(...raw.subarray(i + 2, i + this.pkt)); // 2 status bytes per packet
+      for (let i = 0; i < raw.length; i += this.pkt) {
+        const stop = Math.min(i + this.pkt, raw.length);
+        for (let j = i + 2; j < stop; j++) out.push(raw[j]); // 2 status bytes per packet
+      }
     }
     if (out.length < n) throw new Error(`timeout: ${out.length} of ${n} bytes`);
     return out.slice(0, n);
   }
 
   async _drain() {
+    const end = Date.now() + this.timeoutMs;
     for (let i = 0; i < 20; i++) {
-      const r = await this.usb.transferIn(EP_IN, 512 * 8);
+      const r = await this._transferIn(end - Date.now());
       if (r.data.byteLength <= 2) return;
     }
   }
@@ -143,8 +176,17 @@ async function readIdcode(m) {
   return Number(id);
 }
 
-const command = (addr, write = false, data = 0) =>
-  (1n << 63n) | (BigInt(write) << 62n) | (BigInt(addr / 4) << 32n) | (BigInt(data >>> 0) & 0xffffffffn);
+function checkAddr(addr) {
+  if (!Number.isInteger(addr) || addr < 0 || addr >= 0x100000000) {
+    throw new RangeError(`address ${addr} is out of 32-bit range`);
+  }
+  if (addr % 4) throw new RangeError(`address 0x${addr.toString(16)} is not 4-byte aligned`);
+}
+
+function command(addr, write = false, data = 0) {
+  checkAddr(addr);
+  return (1n << 63n) | (BigInt(write) << 62n) | (BigInt(addr / 4) << 32n) | (BigInt(data >>> 0) & 0xffffffffn);
+}
 
 // The nanopynq JTAG bridge behind GW_JTAG ER1: one 64-bit DR scan per command, the next scan returns its result.
 class JtagBridge {
@@ -179,12 +221,12 @@ class JtagBridge {
   }
 
   async read(addr) {
-    if (addr % 4) throw new RangeError(`address 0x${addr.toString(16)} is not 4-byte aligned`);
+    checkAddr(addr);
     return (await this._ops([command(addr)]))[0];
   }
 
   async write(addr, value) {
-    if (addr % 4) throw new RangeError(`address 0x${addr.toString(16)} is not 4-byte aligned`);
+    checkAddr(addr);
     await this._ops([command(addr, true, value)]);
   }
 }
@@ -201,21 +243,21 @@ const GW1N_OK = (1 << 16) | (1 << 15) | (1 << 12);
 const named = (name, message) => Object.assign(new Error(message), { name });
 const REV = Uint8Array.from({ length: 256 }, (_, i) => parseInt(i.toString(2).padStart(8, "0").split("").reverse().join(""), 2));
 
-// The .fs text -> its bytes (non-comment lines of '0'/'1' up to the first empty line, 8 characters per byte,
-// first character = MSB) and the IDCODE of its header line (key 0x06, 64 bits, low 32 bits).
+// The .fs text -> its bytes (every non-comment line of '0'/'1', 8 characters per byte, first character = MSB,
+// matching src/nanopynq/gowin.py) and the IDCODE of its header line (key 0x06, 64 bits, low 32 bits).
 function parseFs(text) {
   const out = [];
   let idcode = null;
   for (let line of text.split("\n")) {
-    line = line.replace(/\r$/, "");
-    if (line === "") break;
-    if (line[0] === "/") continue;
+    line = line.trim();
+    if (!line || line.startsWith("//")) continue;
     if (line.length % 8 || /[^01]/.test(line)) throw new Error(`not a .fs file: line "${line.slice(0, 40)}"`);
     for (let i = 0; i < line.length; i += 8) out.push(parseInt(line.slice(i, i + 8), 2));
     if (idcode === null && line.length === 64 && (parseInt(line.slice(0, 8), 2) & 0x7f) === 0x06) {
       idcode = parseInt(line.slice(32), 2) >>> 0;
     }
   }
+  if (!out.length) throw new Error("not a .fs file: no bitstream lines");
   return { data: Uint8Array.from(out), idcode };
 }
 
@@ -252,16 +294,26 @@ class GowinSram {
   // chunk: bytes per write-and-read-back. The BL702 (9K / 4K, 64-byte packets) answered only 1024 of 4096 bytes;
   // 1024 works there. The BL616 (20K) was checked with 4096.
   async _dr(data, onProgress, chunk = this.m.pkt === 64 ? 1024 : 4096) {
+    if (!data.length) throw new Error("empty bitstream");
     this.m.tms("100");
     await this.m.flush(); // reach Shift-DR before the raw 0x39 writes below
     const wire = data.map((b) => REV[b]); // MPSSE 0x39 sends each byte LSB first
     const last = wire.length - 1;
-    for (let i = 0; i < last; i += chunk) {
-      const part = wire.subarray(i, Math.min(i + chunk, last));
-      const n = part.length - 1;
-      await this.m._write([0x39, n & 0xff, n >> 8, ...part, 0x87]);
-      await this.m._read(part.length);
-      if (onProgress) onProgress(i + part.length, wire.length);
+    try {
+      for (let i = 0; i < last; i += chunk) {
+        const part = wire.subarray(i, Math.min(i + chunk, last));
+        const n = part.length - 1;
+        const pkt = new Uint8Array(part.length + 4);
+        pkt[0] = 0x39; pkt[1] = n & 0xff; pkt[2] = n >> 8;
+        pkt.set(part, 3);
+        pkt[pkt.length - 1] = 0x87;
+        await this.m._write(pkt);
+        await this.m._read(part.length);
+        if (onProgress) onProgress(i + part.length, wire.length);
+      }
+    } catch (e) {
+      this.m._stale = true;
+      throw e;
     }
     this.m.shift(wire[last], 8); // TMS=1 on its last bit
     this.m.tms("10");
