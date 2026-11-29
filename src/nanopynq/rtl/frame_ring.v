@@ -154,7 +154,6 @@ module frame_ring #(
     reg [1:0]  st = S_IDLE, op = OP_DATA;
     reg        accept = 1'b0, cut = 1'b0, inflight = 1'b0, hdr_idx = 1'b0, sticky = 1'b0, win_sel = 1'b0;
     reg        void = 1'b0;                          // CTRL[1] came during this frame: do not keep it
-    reg        flushing = 1'b0;                      // rst came during S_RUN: drain remaining FIFO entries
     reg        ferr = 1'b0;                          // a fetch read came back short
     reg [2:0]  rcnt = 3'd0;                          // words of the current 4-word read
     reg [21:0] slot_base = 22'd0, waddr = 22'd0, faddr = 22'd0;
@@ -177,7 +176,7 @@ module frame_ring #(
     wire        busy_f = fleft != 8'd0 || (inflight && op == OP_READ);
     wire [31:0] wseq32 = wseq, rseq32 = rseq;
     wire [31:0] hdr = {fr_bad || cut, wseq32[14:0], fr_bytes[15:0]};
-    wire        decide = !flushing && st == S_IDLE && (avail != 0 || pending);
+    wire        decide = st == S_IDLE && (avail != 0 || pending);
     wire        skip_e = skip_s[2] ^ skip_s[1];
     wire [7:0]  widx_r = bus_adr - WBASE;
     wire        take = inflight && op == OP_DATA && wd_ready;
@@ -206,12 +205,8 @@ module frame_ring #(
         end_s  <= {end_s[1:0], end_t};
         skip_s <= {skip_s[1:0], skip_t};
         fifo_q <= fifo[rp[FIFO_AW-1:0]];
-        if (!rst && (flushing ? (avail != 0) : ((take || toss) && (taken[0] || last)))) rp <= rp + 1'b1;  // the entry is used up
+        if ((take || toss) && (taken[0] || last)) rp <= rp + 1'b1;  // the entry is used up
         rp_g <= rp ^ (rp >> 1);
-        if (flushing && pending && avail == 0) begin
-            ack_t <= ~ack_t;
-            flushing <= 1'b0;
-        end
         if (take || toss) taken <= taken + 1'b1;
         dropped <= dropped + skip_e + (decide && !(used < NSLOTS));
 
@@ -283,17 +278,14 @@ module frame_ring #(
             cmd_addr  <= 22'd0;
             cmd_len   <= 4'd0;
             inflight  <= 1'b0;
-            st        <= S_IDLE;
             op        <= OP_DATA;
             accept    <= 1'b0;
             cut       <= 1'b0;
             hdr_idx   <= 1'b0;
-            void      <= 1'b0;
             wseq      <= 0;
             rseq      <= 0;
             dropped   <= 32'd0;
             slot_len  <= 24'd0;
-            taken     <= 24'd0;
             sticky    <= 1'b0;
             ferr      <= 1'b0;
             fleft     <= 8'd0;
@@ -302,11 +294,19 @@ module frame_ring #(
             slot_base <= 22'd0;
             waddr     <= 22'd0;
             faddr     <= 22'd0;
-            if (st == S_HDR) begin
-                ack_t    <= end_s[1];
-                flushing <= 1'b0;
+            if (st == S_HDR || (st == S_RUN && pending && rem == 24'd0 && !inflight && !cmd_valid)) begin
+                st    <= S_IDLE;
+                taken <= 24'd0;
+                void  <= 1'b0;
+                ack_t <= end_s[1];
             end else if (st == S_RUN) begin
-                flushing <= 1'b1;
+                // Keep st == S_RUN and taken so the word-counted toss path finishes draining
+                // fr_words - taken words regardless of end_t vs wp_g CDC arrival order.
+                void  <= 1'b1;
+            end else begin
+                st    <= S_IDLE;
+                taken <= 24'd0;
+                void  <= 1'b0;
             end
         end
     end

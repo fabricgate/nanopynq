@@ -7,7 +7,8 @@ from pathlib import Path
 import cocotb
 import pytest
 from cocotb.clock import Clock
-from cocotb.triggers import ClockCycles, FallingEdge
+from cocotb.handle import Force, Release
+from cocotb.triggers import ClockCycles, FallingEdge, ReadOnly, RisingEdge
 from hyperram_model import HyperRAMModel
 from test_camera_ips import bus_read as rd
 from test_camera_ips import bus_write as wr
@@ -284,7 +285,10 @@ async def hw_rst_mid_frame(dut, state):
     await ClockCycles(dut.clk, 5)
     dut.rst.value = 0
     await ClockCycles(dut.clk, 5)
-    assert int(dut.ring.st.value) == 0
+    if state == 2:
+        assert int(dut.ring.st.value) == 0
+    else:
+        assert int(dut.ring.accept.value) == 0
     assert [await rd(dut, a) for a in (WSEQ, RSEQ, DROPPED)] == [0, 0, 0]
     await wr(dut, CTRL, 1)
     await wait_for(dut, WSEQ, lambda v: v >= 1, cycles=800000, what="a frame after hw rst")
@@ -302,6 +306,64 @@ async def hw_rst_in_s_hdr_does_not_deadlock(dut):
 @cocotb.test()
 async def hw_rst_in_s_run_recovers_cleanly(dut):
     await hw_rst_mid_frame(dut, 1)
+
+
+@cocotb.test()
+async def hw_rst_in_s_run_odd_frame_with_cdc_skew(dut):
+    """A 465-byte (1 mod 4) frame interrupted by rst in S_RUN must not shift later frames even when end_t
+    crosses into clk 1 cycle ahead of wp_g."""
+    ram = await setup(dut)
+    Source(dut, lines=15, width=31, period_ns=100)  # 465 bytes (465 % 4 == 1)
+    skew_hits = [0]
+
+    async def inject_cdc_skew():
+        prev_end = int(dut.ring.end_s.value) & 1
+        prev_wp = int(dut.ring.wp_g1.value)
+        while True:
+            await RisingEdge(dut.clk)
+            await ReadOnly()
+            cur_end = int(dut.ring.end_s.value) & 1
+            cur_wp = int(dut.ring.wp_g1.value)
+            if cur_end != prev_end and cur_wp != prev_wp:
+                skew_hits[0] += 1
+                held = prev_wp
+                await FallingEdge(dut.clk)
+                dut.ring.wp_g1.value = Force(held)
+                await RisingEdge(dut.clk)
+                await FallingEdge(dut.clk)
+                dut.ring.wp_g1.value = Release()
+                prev_end = cur_end
+                prev_wp = held
+            else:
+                prev_end = cur_end
+                prev_wp = cur_wp
+
+    mon = cocotb.start_soon(inject_cdc_skew())
+    try:
+        await wr(dut, CTRL, 1)
+        await wait_for(dut, WSEQ, lambda v: v >= 1, cycles=400000, what="first 465-byte frame")
+        for _ in range(200000):
+            await ClockCycles(dut.clk, 1)
+            if int(dut.ring.st.value) == 1 and int(dut.ring.accept.value) and int(dut.ring.wseq.value) >= 1:
+                break
+        else:
+            raise TimeoutError("never in S_RUN")
+        dut.rst.value = 1
+        await ClockCycles(dut.clk, 5)
+        dut.rst.value = 0
+        await ClockCycles(dut.clk, 5)
+        await wr(dut, CTRL, 1)
+        await wait_for(dut, WSEQ, lambda v: v >= 3, cycles=1200000, what="3 frames after hw rst")
+        assert skew_hits[0] >= 1
+        for s in range(3):
+            hdr, data = await read_slot(dut, s, 465)
+            assert (hdr & 0xFFFF, (hdr >> 16) & 0x7FFF, hdr >> 31) == (465, s, 0), f"slot {s}: 0x{hdr:08x}"
+            assert data == frame_data(data[0], 465), f"slot {s} data shifted: first={data[0]}"
+        check_ram(ram)
+    finally:
+        mon.cancel()
+        await FallingEdge(dut.clk)
+        dut.ring.wp_g1.value = Release()
 
 
 @cocotb.test()

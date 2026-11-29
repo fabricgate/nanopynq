@@ -15,9 +15,11 @@
 //    taken one falling edge later (sdr_n)
 //  - the host samples TDO while TCK is high, and TDO (= sr[0]) only changes after a falling edge
 // Needs the board clock to be several times faster than TCK (BL702: about 2 MHz vs 27 MHz).
-// Bus: same as uartbone_bridge (bus_stb held until bus_ack). Responses are held in resp_q and loaded
-// into sr only when not shifting (and not waiting for Update-DR), so a slow slave acking mid-scan
-// never corrupts TDO or the incoming command, and an Update-DR cannot mutate bus_* while bus_stb is high.
+// Bus: same as uartbone_bridge (bus_stb held until bus_ack). A slave must ack before the next scan
+// enters Shift-DR (a few TCK periods; base_regs acks in 1 clock, bus_cdc in ~10 clocks) for its
+// response to be shifted out on that scan. Responses are held in resp_q and loaded into sr only
+// while idle (!in_shift && !scanned), so a late bus_ack arriving mid-scan never corrupts TDO or
+// the incoming command, and an Update-DR cannot mutate bus_* while bus_stb is still high.
 module jtag_bridge (
     input             clk,
     input             rst,
