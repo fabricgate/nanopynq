@@ -272,7 +272,42 @@ module frame_ring #(
             fleft <= (bus_dat_w[31:24] > 8'd64) ? 8'd128 : {bus_dat_w[30:24], 1'b0};
         end
         if (rst) begin
-            en <= 1'b0; cmd_valid <= 1'b0; inflight <= 1'b0; fleft <= 8'd0;
+            en        <= 1'b0;
+            cmd_valid <= 1'b0;
+            cmd_write <= 1'b0;
+            cmd_addr  <= 22'd0;
+            cmd_len   <= 4'd0;
+            inflight  <= 1'b0;
+            op        <= OP_DATA;
+            accept    <= 1'b0;
+            cut       <= 1'b0;
+            hdr_idx   <= 1'b0;
+            wseq      <= 0;
+            rseq      <= 0;
+            dropped   <= 32'd0;
+            slot_len  <= 24'd0;
+            sticky    <= 1'b0;
+            ferr      <= 1'b0;
+            fleft     <= 8'd0;
+            rcnt      <= 3'd0;
+            widx      <= 9'd0;
+            slot_base <= 22'd0;
+            waddr     <= 22'd0;
+            faddr     <= 22'd0;
+            if (st == S_HDR || (st == S_RUN && pending && rem == 24'd0 && !inflight && !cmd_valid)) begin
+                st    <= S_IDLE;
+                taken <= 24'd0;
+                void  <= 1'b0;
+                ack_t <= end_s[1];
+            end else if (st == S_RUN) begin
+                // Keep st == S_RUN and taken so the word-counted toss path finishes draining
+                // fr_words - taken words regardless of end_t vs wp_g CDC arrival order.
+                void  <= 1'b1;
+            end else begin
+                st    <= S_IDLE;
+                taken <= 24'd0;
+                void  <= 1'b0;
+            end
         end
     end
 endmodule

@@ -18,7 +18,7 @@ BASE, WORDS = 0x6000, 5
 
 class Slave:
     def __init__(self, dut):
-        self.dut, self.mem, self.strobes = dut, {}, 0
+        self.dut, self.mem, self.strobes, self.extra_delay = dut, {}, 0, 0
         cocotb.start_soon(self.run())
 
     async def run(self):
@@ -33,8 +33,10 @@ class Slave:
             self.strobes += 1
             adr, we, dat = int(d.s_adr.value), int(d.s_we.value), int(d.s_dat_w.value)
             await FallingEdge(d.sclk)
-            for _ in range(random.randint(0, 2)):
+            for _ in range(random.randint(0, 2) + self.extra_delay):
                 await FallingEdge(d.sclk)
+            if int(d.srst.value):
+                continue
             if we:
                 self.mem[adr] = dat
             d.s_dat_r.value = 0 if we else self.mem.get(adr, 0)
@@ -119,6 +121,47 @@ async def outside_the_range_is_not_ours(dut):
         dut.bus_stb.value = 0
     await ClockCycles(dut.clk, 10)
     assert slave.strobes == 0
+
+
+@cocotb.test()
+async def request_during_srst_completes_after_srst_releases(dut):
+    """A host request arriving before the slave PLL unlocks (srst=1) must fire once srst deasserts."""
+    slave = await setup(dut)
+    dut.srst.value = 1
+    await ClockCycles(dut.sclk, 4)
+
+    pending = cocotb.start_soon(bus(dut, BASE + 4, 0x12345678, limit=40))
+    await ClockCycles(dut.clk, 10)
+    assert int(dut.s_stb.value) == 0 and int(dut.bus_ack.value) == 0
+
+    dut.srst.value = 0
+    await pending
+    got, _ = await bus(dut, BASE + 4)
+    assert got == 0x12345678 and slave.strobes == 2
+
+
+@cocotb.test()
+async def clk_rst_drains_stale_ack_before_next_read(dut):
+    """A pre-reset slave ack arriving after clk rst must not prematurely ack the next read with stale data."""
+    slave = await setup(dut)
+    slave.mem[BASE >> 2] = 0xCAFEBABE
+    slave.mem[(BASE + 4) >> 2] = 0x11223344
+    slave.extra_delay = 20
+
+    # Launch read of BASE (0xCAFEBABE) and reset clk before s_ack returns.
+    await FallingEdge(dut.clk)
+    dut.bus_adr.value = BASE >> 2
+    dut.bus_we.value = 0
+    dut.bus_stb.value = 1
+    await ClockCycles(dut.clk, 3)
+    dut.rst.value = 1
+    dut.bus_stb.value = 0
+    await ClockCycles(dut.clk, 2)
+    dut.rst.value = 0
+    slave.extra_delay = 0
+
+    got, _ = await bus(dut, BASE + 4, limit=40)
+    assert got == 0x11223344, hex(got)
 
 
 @pytest.mark.sim

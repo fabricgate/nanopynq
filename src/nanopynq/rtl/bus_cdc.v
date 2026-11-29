@@ -8,8 +8,9 @@
 // A round trip is about 3 clk + 3 sclk + the slave's ack.
 // The other slaves on this bus ack every strobe one clock later and the bridge takes the first ack, so
 // the top must keep bus_stb from them while hit is high (camhdmi_top.v: stb & !hit).
-// Limit: a srst during a cycle loses its ack and the master waits for ever; srst is only the
-// power-up / PLL lock reset here, before any bus traffic.
+// Reset behavior: req_t and ack_t use a level-compared 2-phase toggle handshake (sclk runs whenever
+// req_s[1] != ack_t and clk completes whenever ack_s[1] == req_t). Requests arriving during srst are
+// preserved until srst releases, and a clk-side rst drains any in-flight ack_t before issuing a new cycle.
 module bus_cdc #(
     parameter BASE  = 32'h0000_0000,
     parameter WORDS = 1
@@ -36,28 +37,33 @@ module bus_cdc #(
     assign hit = (bus_adr >= BASE[31:2]) && (rel < WORDS);
 
     reg        busy = 1'b0, req_t = 1'b0, ack_t = 1'b0;
-    reg [2:0]  ack_s = 3'd0, req_s = 3'd0;
+    reg [1:0]  ack_s = 2'd0, req_s = 2'd0;
     reg [31:0] r_dat = 32'd0;
     assign bus_dat_r = bus_ack ? r_dat : 32'd0;
 
     always @(posedge clk) begin
-        ack_s   <= {ack_s[1:0], ack_t};
+        ack_s   <= {ack_s[0], ack_t};
         bus_ack <= 1'b0;
-        if (rst) busy <= 1'b0;
-        else if (bus_ack) busy <= 1'b0;  // the master drops stb on this clock
-        else if (busy) begin
-            if (ack_s[2] ^ ack_s[1]) bus_ack <= 1'b1;
-        end else if (bus_stb && hit) begin
+        if (rst) begin
+            busy <= 1'b0;
+        end else if (bus_ack) begin
+            busy <= 1'b0;  // the master drops stb on this clock
+        end else if (busy) begin
+            if (ack_s[1] == req_t) bus_ack <= 1'b1;
+        end else if (bus_stb && hit && (ack_s[1] == req_t)) begin
             s_adr <= bus_adr; s_dat_w <= bus_dat_w; s_we <= bus_we;
             req_t <= ~req_t; busy <= 1'b1;
         end
     end
 
     always @(posedge sclk) begin
-        req_s <= {req_s[1:0], req_t};
-        if (srst) s_stb <= 1'b0;
-        else if (s_stb) begin
-            if (s_ack) begin s_stb <= 1'b0; r_dat <= s_dat_r; ack_t <= ~ack_t; end
-        end else if (req_s[2] ^ req_s[1]) s_stb <= 1'b1;
+        req_s <= {req_s[0], req_t};
+        if (srst) begin
+            s_stb <= 1'b0;
+        end else if (s_stb) begin
+            if (s_ack) begin s_stb <= 1'b0; r_dat <= s_dat_r; ack_t <= req_s[1]; end
+        end else if (req_s[1] != ack_t) begin
+            s_stb <= 1'b1;
+        end
     end
 endmodule

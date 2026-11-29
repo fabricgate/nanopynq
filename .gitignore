@@ -8,6 +8,7 @@ dist/
 examples/*/build/
 gateware/sim/sim_build/
 gateware/sim/sim_build_jtag/
+gateware/sim/sim_build_jtag_races/
 tools/p0/cam4k/build/
 examples/*/build/
 gateware/sim/sim_build_regs/
