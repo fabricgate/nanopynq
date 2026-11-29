@@ -160,9 +160,10 @@ ol.buttons[0].read()                       # S1 (pin 88); buttons[1] is S2 (pin 
 The drivers are as for the 4K (no change needed on Windows; Zadig optional). The 20K's debugger (BL616)
 is a USB high-speed device; nanopynq reads its packet size from the device, so nothing else changes.
 
-Designs built with `nanopynq build` (such as `examples/tangnano20k_chaser`) talk over the debugger's UART
-instead (FPGA pins 69 / 70, its second serial port). `Overlay` takes the link from the design's `.npq`, so the
-call is the same: `Overlay("examples/tangnano20k_chaser/dist")`.
+Designs built with `nanopynq build` talk over the debugger's UART instead (FPGA pins 69 / 70, its second
+serial port). `Overlay` takes the link from the design's `.npq`, so the call is the same — for example,
+`Overlay("fabricgate://fabricgate/chaser:1.0.0", board="tangnano20k")` (see [fabricgate/fabricgate-examples](https://github.com/fabricgate/fabricgate-examples)
+for multi-board Tang Nano 9K / 20K designs).
 
 ### Tang Nano 20K SDRAM
 
@@ -246,12 +247,9 @@ For now it builds for the boards that talk over UART: the Tang Nano 9K, the Tang
 over JTAG, which needs tools pip does not install.
 
 A design folder holds your Verilog, a constraint file and `nanopynq.toml`.
-`examples/tangnano9k_pwm` in this repository is one: the base design plus a PWM timer on LED 5.
-`examples/tangnano9k_adder` is one with an IP of your own: an adder (`adder.v`) whose registers are written whole in `nanopynq.toml`.
-`examples/tangnano9k_chaser` is another: a chaser (`chaser.v`) that keeps running a light along the LEDs once started.
-`examples/tangnano9k_button_counter` counts presses of the two buttons (`button_counter.v`, with the contact bounce filtered out).
-`examples/tangnano9k_crc32` computes the CRC-32 of bytes written to it (`crc32.v`), the same value as Python's `zlib.crc32`.
-`examples/tangnano20k_pwm`, `_chaser`, `_button_counter` and `_crc32` are the same four on the Tang Nano 20K: their own `top.v` and pins, the same RTL (the 9K examples' files, or the shared `pwm_timer.v`).
+`examples/tangnano9k_pwm` in this repository is a minimal starter: the base design plus a PWM timer on LED 5.
+For the full catalog of multi-board designs (`adder`, `button-counter`, `chaser`, `crc32`, `pwm`, each built for
+both Tang Nano 9K and Tang Nano 20K), see [fabricgate/fabricgate-examples](https://github.com/fabricgate/fabricgate-examples).
 
 ```toml
 name = "pwm"                 # the output files: dist/pwm.fs, dist/pwm.npq
@@ -375,12 +373,15 @@ The Tang Nano 20K base design also uses GW_JTAG, which released Apicula has for 
 ## Designs from FabricGate
 
 [FabricGate](https://github.com/fabricgate/fabricgate) distributes designs and checks their digests; nanopynq
-reads the `.npq` and checks the design ID as for any other design. A registered design is used in one of two ways.
+reads the `.npq` and checks the design ID as for any other design. Official multi-board sample designs live in
+[fabricgate/fabricgate-examples](https://github.com/fabricgate/fabricgate-examples) and use board-agnostic names
+(for example, `fabricgate/pwm:1.0.0` serves both `tangnano9k/nanopynq` and `tangnano20k/nanopynq`). A registered
+design is used in one of two ways.
 
 Pull it with the `fabricgate` CLI and pass the folder:
 
 ```sh
-fabricgate pull <namespace>/<design>:<version> --platform tangnano9k/nanopynq --output pwm
+fabricgate pull fabricgate/pwm:1.0.0 --platform tangnano9k/nanopynq --output pwm
 ```
 
 ```python
@@ -391,7 +392,9 @@ Or let `Overlay` pull it, with `pip install "nanopynq[fabricgate]"` (without it,
 saying so):
 
 ```python
-ol = Overlay("fabricgate://<namespace>/<design>:<version>", board="tangnano9k")
+ol = Overlay("fabricgate://fabricgate/pwm:1.0.0", board="tangnano9k")
+# Same design name for Tang Nano 20K:
+# ol = Overlay("fabricgate://fabricgate/pwm:1.0.0", board="tangnano20k")
 ```
 
 - `board` is required: it picks the platform (`tangnano9k/nanopynq`).

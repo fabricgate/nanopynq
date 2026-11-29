@@ -40,8 +40,7 @@ def _pull_fabricgate(design: str, board: str | None) -> Path:
     m = FABRICGATE_REF.fullmatch(design)
     if m is None:
         raise ValueError(
-            f"{design!r}: expected fabricgate://<namespace>/<design>:<version>, "
-            "e.g. fabricgate://fabricgate/tangnano9k-base:1.0.0"
+            f"{design!r}: expected fabricgate://<namespace>/<design>:<version>, e.g. fabricgate://fabricgate/pwm:1.0.0"
         )
     if board is None or not BOARD.fullmatch(board):
         raise ValueError(

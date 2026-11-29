@@ -16,8 +16,8 @@ from nanopynq.npq import design_id, load_npq
 from tests.fakes import own_netlist, pwm_netlist
 from tests.test_npq import UART
 
-EXAMPLE = Path(__file__).resolve().parent.parent / "examples" / "tangnano9k_pwm"
 DATA = Path(__file__).resolve().parent / "data"
+EXAMPLE = DATA / "pwm_9k"
 SMALL = DATA / "crosscheck_small"
 
 
@@ -140,7 +140,7 @@ def test_overlapping_ips_stop_before_the_crosscheck(design, tools_ok, monkeypatc
 
 def test_the_adder_example_reads_its_hand_written_ip(tmp_path, monkeypatch):
     adder = tmp_path / "adder"
-    shutil.copytree(EXAMPLE.with_name("tangnano9k_adder"), adder, ignore=shutil.ignore_patterns("build", "dist"))
+    shutil.copytree(DATA / "custom_ip_9k", adder, ignore=shutil.ignore_patterns("build", "dist"))
     n = pwm_netlist()  # the pwm example's netlist with the adder (no description: not collected) in place of the timer
     top = n["modules"]["top"]["cells"]
     top["add"] = {"type": "adder", "attributes": {}}
@@ -395,52 +395,10 @@ def test_ips_off_the_rtl_stop_the_build_unless_the_check_is_skipped(tmp_path, ca
     assert sorted(p.name for p in (design / "dist").iterdir()) == ["build.json", "small.fs", "small.npq"]
 
 
-# The examples with an IP of their own besides the adder: (folder, cell in top.v, module, IP, type, addr_range,
-# parameters, registers as {name: (offset, width, access)}), as written in each nanopynq.toml.
-OWN_IP_EXAMPLES = [
-    (
-        "tangnano9k_chaser",
-        "chase",
-        "chaser",
-        "chaser",
-        "fabricgate:chaser:1.0",
-        0x14,
-        {"clock_hz": 27000000, "width": 6},
-        {
-            "ctrl": (0, 2, "rw"),
-            "pattern": (4, 6, "rw"),
-            "rate": (8, 16, "rw"),
-            "current": (0xC, 6, "ro"),
-            "steps": (0x10, 32, "ro"),
-        },
-    ),
-    (
-        "tangnano9k_button_counter",
-        "counter",
-        "button_counter",
-        "counter",
-        "fabricgate:button_counter:1.0",
-        0x8,
-        {"debounce_ms": 20},
-        {"count0": (0, 32, "ro"), "count1": (4, 32, "ro")},
-    ),
-    (
-        "tangnano9k_crc32",
-        "crc",
-        "crc32",
-        "crc",
-        "fabricgate:crc32:1.0",
-        0x10,
-        {"polynomial": "0xedb88320"},
-        {"init": (0, 1, "wo"), "data": (4, 8, "wo"), "crc": (8, 32, "ro"), "length": (0xC, 32, "ro")},
-    ),
-]
-
-
 def _fake_own_ip_netlist(monkeypatch, cell, module):
     n = (
         pwm_netlist()
-    )  # the pwm example's netlist with the example's module (no description: not collected) for the timer
+    )  # the pwm fixture's netlist with a custom module (no description: not collected) in place of the timer
     top = n["modules"]["top"]["cells"]
     top[cell] = {"type": module, "attributes": {}}
     del top["timer"]
@@ -455,54 +413,44 @@ def _fake_own_ip_netlist(monkeypatch, cell, module):
     monkeypatch.setattr(bd, "crosscheck", lambda *a, **kw: Result([], [], 0, 0.0))
 
 
-def _copy_examples(tmp_path, *names):
+def _copy_fixtures(tmp_path, *names):
     for n in names:
-        shutil.copytree(EXAMPLE.with_name(n), tmp_path / n, ignore=shutil.ignore_patterns("build", "dist", "README.md"))
+        shutil.copytree(DATA / n, tmp_path / n, ignore=shutil.ignore_patterns("build", "dist"))
     return tmp_path / names[-1]
 
 
-@pytest.mark.parametrize(
-    ("example", "cell", "module", "name", "type_", "addr_range", "params", "regs"),
-    OWN_IP_EXAMPLES,
-    ids=[e[0] for e in OWN_IP_EXAMPLES],
-)
-def test_own_ip_examples_read_their_hand_written_ip(
-    tmp_path, monkeypatch, example, cell, module, name, type_, addr_range, params, regs
-):
-    design = _copy_examples(tmp_path, example)
-    _fake_own_ip_netlist(monkeypatch, cell, module)
+def test_own_ip_fixture_preserves_hand_written_ip_and_register_docs(tmp_path, monkeypatch):
+    design = _copy_fixtures(tmp_path, "custom_ip_9k")
+    _fake_own_ip_netlist(monkeypatch, "add", "adder")
     dist = bd.build_design(design, run=fake_run)
     npq = load_npq(dist)
-    assert list(npq.ips) == ["sys", "leds", "buttons", name]
-    ip = npq.ips[name]
-    assert (ip["phys_addr"], ip["type"], ip["addr_range"], ip["parameters"]) == (0x7000, type_, addr_range, params)
-    assert {k: (r["offset"], r["width"], r["access"]) for k, r in ip["registers"].items()} == regs
+    assert list(npq.ips) == ["sys", "leds", "buttons", "adder"]
+    ip = npq.ips["adder"]
+    assert (ip["phys_addr"], ip["type"], ip["addr_range"]) == (0x7000, "fabricgate:adder:1.0", 0x10)
+    assert {k: (r["offset"], r["width"], r["access"]) for k, r in ip["registers"].items()} == {
+        "a": (0, 32, "rw"),
+        "b": (4, 32, "rw"),
+        "sum": (8, 32, "ro"),
+        "carry": (0xC, 1, "ro"),
+    }
     written = json.loads((dist / f"{bd.load_config(design).name}.npq").read_text(encoding="utf-8"))
-    assert all(r.get("doc") for r in written["ips"][name]["registers"].values())  # the panel shows each one's doc
+    assert all(r.get("doc") for r in written["ips"]["adder"]["registers"].values())  # the panel shows each one's doc
 
 
-@pytest.mark.parametrize(
-    ("example", "cell", "module", "name", "type_", "addr_range", "params", "regs"),
-    OWN_IP_EXAMPLES,
-    ids=[e[0] for e in OWN_IP_EXAMPLES],
-)
-def test_the_20k_examples_build_the_9k_circuits_for_the_20k_uart(
-    tmp_path, monkeypatch, example, cell, module, name, type_, addr_range, params, regs
-):
-    """examples/tangnano20k_<x> reads the 9K example's RTL (../tangnano9k_<x>/<x>.v) and is built for the 20K's UART."""
-    design = _copy_examples(tmp_path, example, example.replace("tangnano9k_", "tangnano20k_"))
-    _fake_own_ip_netlist(monkeypatch, cell, module)
+def test_20k_custom_ip_fixture_shares_relative_rtl_over_20k_uart(tmp_path, monkeypatch):
+    """A Tang Nano 20K design can share RTL via a relative path (../custom_ip_9k/adder.v) and target the 20K UART."""
+    design = _copy_fixtures(tmp_path, "custom_ip_9k", "custom_ip_20k")
+    _fake_own_ip_netlist(monkeypatch, "add", "adder")
     d = bd.load_config(design)
-    assert (d.board, d.sources[0][1]) == ("tangnano20k", tmp_path / design.name / ".." / example / f"{module}.v")
+    assert (d.board, d.sources[0][1]) == ("tangnano20k", tmp_path / "custom_ip_20k" / ".." / "custom_ip_9k" / "adder.v")
     npq = load_npq(bd.build_design(design, run=fake_run))
     assert (npq.board, npq.link) == ("tangnano20k", UART)
-    ip = npq.ips[name]
-    assert (ip["phys_addr"], ip["type"], ip["addr_range"], ip["parameters"]) == (0x7000, type_, addr_range, params)
-    assert {k: (r["offset"], r["width"], r["access"]) for k, r in ip["registers"].items()} == regs
+    ip = npq.ips["adder"]
+    assert (ip["phys_addr"], ip["type"], ip["addr_range"]) == (0x7000, "fabricgate:adder:1.0", 0x10)
 
 
-def test_the_20k_pwm_example_is_the_9k_one_on_the_20k_uart(tmp_path, tools_ok):
-    design = _copy_examples(tmp_path, "tangnano20k_pwm")
+def test_the_20k_pwm_fixture_is_the_9k_one_on_the_20k_uart(tmp_path, tools_ok):
+    design = _copy_fixtures(tmp_path, "pwm_20k")
     npq = load_npq(bd.build_design(design, run=fake_run))
     assert (npq.board, npq.link) == ("tangnano20k", UART)
     assert list(npq.ips) == ["sys", "leds", "buttons", "pwm"] and npq.ips["pwm"]["type"] == "nanopynq:pwm_timer:1.0"

@@ -1,6 +1,5 @@
 // Tang Nano 9K example for `nanopynq build`: the base design (UART link, sysinfo, LEDs, buttons) plus
-// counter @0x7000 (the example's own button_counter.v), which counts presses of the two buttons. All 6 LEDs are the
-// leds GPIO. LEDs and buttons are active-low.
+// pwm_timer @0x7000. LEDs 0-4 are the leds GPIO; LED 5 is the PWM output. LEDs are active-low.
 module top #(
     parameter [31:0] DESIGN_ID = 32'd0  // sysinfo design_id, set by nanopynq build
 ) (
@@ -22,18 +21,19 @@ module top #(
         .clk(clk), .rst(rst), .uart_rx(uart_rx), .uart_tx(uart_tx),
         .bus_adr(adr), .bus_dat_w(dat_w), .bus_dat_r(dat_r), .bus_we(we), .bus_stb(stb), .bus_ack(ack));
 
-    // counter sits on base_regs' external port: it reads 0 outside its window and acks every strobe.
-    wire [31:0] cnt_dat;
-    wire        cnt_ack, cnt_hit;
-    wire [5:0]  leds;
-    base_regs #(.LED_WIDTH(6), .BTN_WIDTH(2), .DESIGN_ID(DESIGN_ID)) regs (
+    // pwm_timer sits on base_regs' external port: it reads 0 outside its window and acks every strobe.
+    wire [31:0] pwm_dat;
+    wire        pwm_ack, pwm_hit, pwm;
+    wire [4:0]  leds;
+    base_regs #(.LED_WIDTH(5), .BTN_WIDTH(2), .DESIGN_ID(DESIGN_ID)) regs (
         .clk(clk), .rst(rst), .bus_adr(adr), .bus_dat_w(dat_w), .bus_we(we), .bus_stb(stb),
         .bus_dat_r(dat_r), .bus_ack(ack), .leds(leds), .buttons(~btn),
-        .ext_hit(cnt_hit), .ext_dat_r(cnt_dat), .ext_ack(cnt_ack));
+        .ext_hit(pwm_hit), .ext_dat_r(pwm_dat), .ext_ack(pwm_ack));
 
-    button_counter #(.BASE(32'h0000_7000), .DEBOUNCE(540_000)) counter (  // 20 ms at 27 MHz
+    (* npq_name = "pwm" *)  // the IP name in the .npq (without it: the instance name, timer)
+    pwm_timer #(.BASE(32'h0000_7000)) timer (
         .clk(clk), .rst(rst), .bus_adr(adr), .bus_dat_w(dat_w), .bus_we(we), .bus_stb(stb),
-        .bus_dat_r(cnt_dat), .bus_ack(cnt_ack), .hit(cnt_hit), .pressed(~btn));
+        .bus_dat_r(pwm_dat), .bus_ack(pwm_ack), .hit(pwm_hit), .pwm(pwm));
 
-    assign led = ~leds;
+    assign led = ~{pwm, leds};
 endmodule

@@ -1,4 +1,4 @@
-# examples/tangnano9k_pwm/nanopynq.toml before #44, every ip by hand (design_id 0x556fae35): it must keep working.
+# tests/data/pwm_9k/nanopynq.toml with every ip written by hand (design_id 0x556fae35): it must keep working.
 name = "pwm"
 board = "tangnano9k"
 top = "top"

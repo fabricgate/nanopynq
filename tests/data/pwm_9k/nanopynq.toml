@@ -1,6 +1,6 @@
-# Build with: nanopynq build examples/tangnano20k_pwm  ->  dist/pwm.fs, dist/pwm.npq, dist/build.json
+# Test fixture for `nanopynq build` on Tang Nano 9K (collected pwm_timer IP).
 name = "pwm"
-board = "tangnano20k"
+board = "tangnano9k"
 top = "top"
 # Read in this order; the order and the set of files change the bitstream. nanopynq:<file> is nanopynq's shared RTL.
 sources = [
@@ -13,7 +13,7 @@ sources = [
     "nanopynq:uartbone_bridge.v",
     "top.v",
 ]
-constraints = "tangnano20k.cst"
+constraints = "tangnano9k.cst"
 
 # The IPs as the host sees them (spec 5.3) are collected from the RTL: sys, leds and buttons from base_regs, pwm
 # from pwm_timer's BASE (named by its npq_name attribute in top.v). Only what the RTL does not hold goes here.
