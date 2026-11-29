@@ -1081,7 +1081,7 @@ const npqConnect = require("./sdk/js/connect.js");
   await link.close();
   out.closeEvents = closeEvents;
 
-  // 4. sendBreak() does not set breaking=true if setSignals rejects
+  // 4. sendBreak() does not leave breaking=true if setSignals rejects
   const breakSignals = [];
   const badBreakPort = {
     async setSignals(s) { breakSignals.push(s); throw new Error("signals unsupported"); },
@@ -1090,6 +1090,24 @@ const npqConnect = require("./sdk/js/connect.js");
   link = new SerialLink(badBreakPort);
   out.breakErr = await link.sendBreak(10).then(() => "ok", (e) => e.message);
   out.breakingAfterFail = link.breaking;
+
+  // 4b. close() while setSignals({ break: true }) is still pending clears break before closing
+  const slowEvents = [];
+  const slowBreakPort = {
+    async setSignals(s) {
+      slowEvents.push({ start: s });
+      await new Promise((r) => setTimeout(r, 50));
+      slowEvents.push({ done: s });
+    },
+    async close() { slowEvents.push("close"); },
+  };
+  link = new SerialLink(slowBreakPort);
+  const pendingBreak = link.sendBreak(200).catch(() => {});
+  await new Promise((r) => setTimeout(r, 5));
+  await link.close();
+  out.slowBreakEvents = slowEvents;
+  out.slowBreakClosedBeforeFalse = slowEvents.indexOf("close") < slowEvents.findIndex((e) => e.done && e.done.break === false);
+  await pendingBreak;
 
   // 5. uartbone frame() enforces 32-bit address bounds
   const badAddrs = [-4, 0x100000000, 0x100000004, 1.5, NaN, 2];
@@ -1113,5 +1131,13 @@ def test_js_webserial_uartbone_and_connect_hardening():
     assert out["partialEvents"] == ["open", "writer.releaseLock", "close"]
     assert out["closeEvents"] == ["reader.cancel", "reader.releaseLock", "writer.releaseLock", "close"]
     assert out["breakErr"] == "signals unsupported" and out["breakingAfterFail"] is False
+    assert out["slowBreakClosedBeforeFalse"] is False
+    assert [
+        e.get("start") if isinstance(e, dict) else e for e in out["slowBreakEvents"] if e == "close" or "start" in e
+    ] == [
+        {"break": True},
+        {"break": False},
+        "close",
+    ]
     assert out["frameBad"] == ["RangeError"] * 6
     assert out["jtagTimeoutErr"].startswith("Error: timeout: no response. No answer:")

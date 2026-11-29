@@ -119,12 +119,13 @@ class SerialLink {
   resetInput() { this._chunks.length = 0; this._headOffset = 0; this._buffered = 0; }
   // Holds a break on the line for ms (pyserial's send_break).
   async sendBreak(ms) {
-    await this.port.setSignals({ break: true });
-    if (this.closed) {
-      try { await this.port.setSignals({ break: false }); } catch {}
-      return;
-    }
     this.breaking = true;
+    try {
+      await this.port.setSignals({ break: true });
+    } catch (e) {
+      this.breaking = false;
+      throw e;
+    }
     await new Promise((resolve) => setTimeout(resolve, ms));
     if (this.breaking) {
       this.breaking = false;
