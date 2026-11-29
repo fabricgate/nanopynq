@@ -49,7 +49,7 @@ const npqConnect = (() => {
         // A Tang Nano 9K's debugger leaves the first UART session after plugging in silent; a break wakes it
         // (found by trial, as Overlay._wake_uart in src/nanopynq/overlay.py). Then the bridge drops what the
         // break left in it (its timeout is 100 ms) before the one further try.
-        if (!connecting || !/^timeout/.test(first.message) || !bone.port.sendBreak) throw first;
+        if (!connecting || !/^timeout/.test(first.message) || !bone.port?.sendBreak) throw first;
         await bone.port.sendBreak(BREAK_MS);
         await new Promise((resolve) => setTimeout(resolve, AFTER_BREAK_MS));
         id = await bone.read(SYS_ID);

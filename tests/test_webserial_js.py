@@ -1014,3 +1014,104 @@ def test_page_follows_the_board_and_its_port(tmp_path):
     assert out["fileWhileConnected"]["files"] == 0 and out["fileWhileConnected"]["summary"].startswith("base.npq")
     assert out["unplugged"]["status"] == "Board unplugged"
     assert out["reconnectWhileClosing"]["status"] == connected and out["reconnectWhileClosing"]["fieldsets"] == 3
+
+
+_HARDENING_SERIAL = """
+const { SerialLink } = require("./sdk/js/transport/webserial.js");
+const { frame } = require("./sdk/js/transport/uartbone.js");
+const npqConnect = require("./sdk/js/connect.js");
+
+(async () => {
+  const out = {};
+
+  // 1. Large serial chunk (200k bytes) does not overflow the JS call stack, and maxBufBytes caps memory
+  const rxChunks = {};
+  const makePort = () => {
+    const p = { rx: null, closed: 0 };
+    p.open = async () => {
+      p.readable = new ReadableStream({ start(c) { p.rx = c; } });
+      p.writable = new WritableStream({ write() {} });
+    };
+    p.close = async () => {
+      if (p.readable.locked || p.writable.locked) throw new TypeError("locked");
+      p.closed++;
+    };
+    return p;
+  };
+  let port = makePort();
+  let link = new SerialLink(port);
+  await link.open({ baudRate: 115200 });
+  const big = new Uint8Array(200000);
+  for (let i = 0; i < big.length; i++) big[i] = i & 0xff;
+  port.rx.enqueue(big);
+  const got = await link.readExactly(200000, 1000);
+  out.bigOk = got.length === 200000 && got[0] === 0 && got[199999] === (199999 & 0xff);
+  await link.close();
+
+  port = makePort();
+  link = new SerialLink(port, () => {}, 8);
+  await link.open({ baudRate: 115200 });
+  port.rx.enqueue(Uint8Array.from([1, 2, 3, 4, 5]));
+  port.rx.enqueue(Uint8Array.from([6, 7, 8, 9, 10]));
+  await new Promise((r) => setTimeout(r, 10));
+  out.capped = [...link.buf];
+  await link.close();
+
+  // 2. Partial open() failure releases writer lock and closes port
+  const partialEvents = [];
+  const partialPort = {
+    async open() { partialEvents.push("open"); },
+    writable: { getWriter: () => ({ releaseLock() { partialEvents.push("writer.releaseLock"); } }) },
+    readable: { getReader: () => { throw new Error("reader boom"); } },
+    async close() { partialEvents.push("close"); },
+  };
+  link = new SerialLink(partialPort);
+  out.partialErr = await link.open({ baudRate: 115200 }).then(() => "ok", (e) => e.message);
+  out.partialEvents = partialEvents;
+
+  // 3. close() releases writer even if reader.releaseLock() throws
+  const closeEvents = [];
+  link = new SerialLink({ async close() { closeEvents.push("close"); } });
+  link.reader = {
+    async cancel() { closeEvents.push("reader.cancel"); },
+    releaseLock() { closeEvents.push("reader.releaseLock"); throw new Error("reader release fail"); },
+  };
+  link.writer = { releaseLock() { closeEvents.push("writer.releaseLock"); } };
+  link.pump = Promise.resolve();
+  await link.close();
+  out.closeEvents = closeEvents;
+
+  // 4. sendBreak() does not set breaking=true if setSignals rejects
+  const breakSignals = [];
+  const badBreakPort = {
+    async setSignals(s) { breakSignals.push(s); throw new Error("signals unsupported"); },
+    async close() {},
+  };
+  link = new SerialLink(badBreakPort);
+  out.breakErr = await link.sendBreak(10).then(() => "ok", (e) => e.message);
+  out.breakingAfterFail = link.breaking;
+
+  // 5. uartbone frame() enforces 32-bit address bounds
+  const badAddrs = [-4, 0x100000000, 0x100000004, 1.5, NaN, 2];
+  out.frameBad = badAddrs.map((a) => { try { frame(2, a, 1); return "ok"; } catch (e) { return e.name; } });
+
+  // 6. checkBoard() with a JtagBridge-like bone (no .port) does not throw TypeError on timeout
+  const doc = JSON.parse(process.argv[1]);
+  const jtagLikeBone = { async read() { throw new Error("timeout: no response"); } };
+  out.jtagTimeoutErr = await npqConnect.checkBoard(doc, jtagLikeBone).then(() => "ok", (e) => `${e.name}: ${e.message}`);
+
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+def test_js_webserial_uartbone_and_connect_hardening():
+    out = json.loads(node(_HARDENING_SERIAL, json.dumps(BASE_NPQ)))
+    assert out["bigOk"] is True
+    assert out["capped"] == [3, 4, 5, 6, 7, 8, 9, 10]
+    assert out["partialErr"] == "reader boom"
+    assert out["partialEvents"] == ["open", "writer.releaseLock", "close"]
+    assert out["closeEvents"] == ["reader.cancel", "reader.releaseLock", "writer.releaseLock", "close"]
+    assert out["breakErr"] == "signals unsupported" and out["breakingAfterFail"] is False
+    assert out["frameBad"] == ["RangeError"] * 6
+    assert out["jtagTimeoutErr"].startswith("Error: timeout: no response. No answer:")

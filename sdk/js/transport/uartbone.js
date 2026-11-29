@@ -6,8 +6,11 @@ const CMD_WRITE = 0x01;
 const CMD_READ = 0x02;
 
 function frame(cmd, addr, length) {
+  if (!Number.isInteger(addr) || addr < 0 || addr >= 0x100000000) {
+    throw new RangeError(`address ${addr} is out of 32-bit range`);
+  }
   if (addr % 4) throw new RangeError(`address 0x${addr.toString(16)} is not 4-byte aligned`);
-  if (length < 1 || length > 255) throw new RangeError("length must be 1..255");
+  if (!Number.isInteger(length) || length < 1 || length > 255) throw new RangeError("length must be 1..255");
   const b = new Uint8Array(6);
   b[0] = cmd;
   b[1] = length;
