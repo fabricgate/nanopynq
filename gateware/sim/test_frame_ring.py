@@ -271,7 +271,7 @@ async def reset_while_writing_header_drops_that_frame(dut):
 async def hw_rst_mid_frame(dut, state):
     """Asserting hardware rst while st is S_RUN (1) or S_HDR (2) must reset the FSM cleanly without deadlocking."""
     ram = await setup(dut)
-    Source(dut, lines=12, width=40, vblank=1500)
+    Source(dut, lines=15, width=32, period_ns=100)  # 480 bytes, slow enough for the 32-word FIFO
     await wr(dut, CTRL, 1)
     await wait_for(dut, WSEQ, lambda v: v >= 1, cycles=400000, what="a frame")
     for _ in range(200000):
