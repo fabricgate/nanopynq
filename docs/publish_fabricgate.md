@@ -47,8 +47,8 @@ cp -r src/nanopynq/data/designs/tangnano9k-base /tmp/base-src     # base.fs, bas
 ```
 fg build examples/tangnano9k_pwm/dist --npq examples/tangnano9k_pwm/dist/pwm.npq \
   --namespace <ns> --version 1.0.0 --tags nanopynq,tangnano9k,gowin,pwm --output /tmp/pwm-pkg
-#   Design name: <ns>/tangnano9k-pwm
-#   Description: PWM LED example for the Tang Nano 9K, built with nanopynq build.
+#   Design name: <ns>/pwm
+#   Description: PWM LED example, built with nanopynq build.
 ```
 
 できるもの:
@@ -60,9 +60,9 @@ pwm-pkg/tangnano9k/nanopynq/pwm.fs
 pwm-pkg/tangnano9k/nanopynq/pwm.npq
 ```
 
-- プラットフォームは `<board>/nanopynq`。`<board>` は `.npq` の `board`。
+- プラットフォームは `<board>/nanopynq`。`<board>` は `.npq` の `board`。デザイン名にはボード名を入れず（例: `<ns>/pwm`）、複数ボード対応の場合は同じパッケージ内に `<board>/nanopynq/` を並べて公開する（複数ボードの組立例は [fabricgate/fabricgate-examples](https://github.com/fabricgate/fabricgate-examples) を参照）。
 - `fabricgate-index.yaml` に `license`(SPDX)を入れるなら、ここで手で足す。
-- `README.md` をパッケージのフォルダ(`fabricgate-index.yaml` の隣)に置くと、`push` が registry に送り、デザインのページに出る。`fabricgate build` は README を写さないので、手で置く。サンプルの README は `examples/<名前>/README.md`。送るのは fabricgate/fabricgate#192 を入れた CLI から(0.7.0 は送らない)。
+- `README.md` をパッケージのフォルダ(`fabricgate-index.yaml` の隣)に置くと、`push` が registry に送り、デザインのページに出る。`fabricgate build` は README を写さないので、手で置く。サンプルの README は `examples/tangnano9k_pwm/README.md`。送るのは fabricgate/fabricgate#192 を入れた CLI から(0.7.0 は送らない)。
 - デザイン名・版・説明・タグは、登録すると変えにくい。本番の前に決める。
 
 ## 3. 登録する
@@ -81,7 +81,7 @@ fg --registry $REG push /tmp/pwm-pkg
 取得して、フォルダを `Overlay` に渡す。
 
 ```
-fg --registry $REG pull <ns>/tangnano9k-pwm:1.0.0 --platform tangnano9k/nanopynq --output /tmp/pwm-pulled
+fg --registry $REG pull <ns>/pwm:1.0.0 --platform tangnano9k/nanopynq --output /tmp/pwm-pulled
 sha256sum /tmp/pwm-pulled/pwm.fs /tmp/pwm-pulled/pwm.npq    # 手順 1 の dist/ のものと同じ
 ```
 
@@ -93,10 +93,10 @@ ol = Overlay("/tmp/pwm-pulled")    # FabricGate の manifest.yaml は読まず�
 `fabricgate://` でも確かめる(`nanopynq[fabricgate]` が要る)。宛先は fabricgate の CLI と同じ設定(`FG_REGISTRY`、または `~/.fabricgate/config.yaml` の `registry`)から決まる。
 
 ```
-FG_REGISTRY=$REG python -c 'from nanopynq import Overlay; Overlay("fabricgate://<ns>/tangnano9k-pwm:1.0.0", board="tangnano9k")'
+FG_REGISTRY=$REG python -c 'from nanopynq import Overlay; Overlay("fabricgate://<ns>/pwm:1.0.0", board="tangnano9k")'
 ```
 
-1 回目は取得して `~/.cache/nanopynq/fabricgate/<registry>/<ns>/tangnano9k-pwm/1.0.0/tangnano9k/` に置く(`XDG_CACHE_HOME` があればその下)。`<registry>` は registry の URL をフォルダ名にしたもの(ホスト・ポート・パス。例: `registry.fabricgate.dev_api_v1`)。2 回目からは registry に問い合わせず、そのフォルダを使う。取り直すときは、そのフォルダを消す。
+1 回目は取得して `~/.cache/nanopynq/fabricgate/<registry>/<ns>/pwm/1.0.0/tangnano9k/` に置く(`XDG_CACHE_HOME` があればその下)。`<registry>` は registry の URL をフォルダ名にしたもの(ホスト・ポート・パス。例: `registry.fabricgate.dev_api_v1`)。ボードごとに末尾の `<board>` フォルダが分かれるため、ボード非依存名でも複数ボードが衝突しない。2 回目からは registry に問い合わせず、そのフォルダを使う。取り直すときは、そのフォルダを消す。
 
 ## 5. 確かめたこと・確かめていないこと
 

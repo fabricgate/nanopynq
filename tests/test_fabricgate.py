@@ -18,18 +18,19 @@ from nanopynq.resolve import WARNINGS, resolve_design
 from tests.test_npq import NINE_K, UART
 from tests.test_overlay_npq import _device, _open
 
-REF = "fabricgate://harurun78/tangnano9k-pwm:1.0.0"
+REF = "fabricgate://fabricgate/pwm:1.0.0"
 PROD = "https://registry.fabricgate.dev/api/v1"
 SDK_MODULES = ("fabricgate", "fabricgate.sdk", "fabricgate.client", "fabricgate.client.config")
 
 
-def _pulled(folder):
+def _pulled(folder, board="tangnano9k"):
     """What `fabricgate pull` leaves: FabricGate's manifest.yaml next to the .fs and the .npq (deps/ may be there)."""
     (folder / "pwm.fs").write_bytes(b"dummy bitstream")
-    write_npq(folder / "pwm.fs", "tangnano9k", "gw1n", UART, NINE_K["ips"])
+    family = "gw2a" if board == "tangnano20k" else "gw1n"
+    write_npq(folder / "pwm.fs", board, family, UART, NINE_K["ips"])
     (folder / "manifest.yaml").write_text(
-        "schema: fabricgate-platform/v1\nruntime: nanopynq\nboard: tangnano9k\n"
-        "design_ref: harurun78/tangnano9k-pwm:1.0.0\nartifacts:\n"
+        f"schema: fabricgate-platform/v1\nruntime: nanopynq\nboard: {board}\n"
+        "design_ref: fabricgate/pwm:1.0.0\nartifacts:\n"
         f"  bitstream: {{file: pwm.fs, sha256: {'a' * 64}}}\n  metadata: {{file: pwm.npq, sha256: {'b' * 64}}}\n",
         encoding="utf-8",
     )
@@ -48,7 +49,8 @@ def sdk(monkeypatch, tmp_path):
         (output / "manifest.yaml").write_text("half written", encoding="utf-8")
         if fake.fail:
             raise fake.fail
-        _pulled(output)
+        board = (platform or "tangnano9k/nanopynq").split("/", 1)[0]
+        _pulled(output, board=board)
         for name, text in fake.extra.items():  # files the publisher put in the design
             (output / name).write_text(text, encoding="utf-8")
         return types.SimpleNamespace(
@@ -109,17 +111,21 @@ def test_import_does_not_need_a_home_folder():
 def test_pulls_once_per_version_and_registry(sdk, tmp_path):
     cache = tmp_path / "cache/nanopynq/fabricgate"
     first = resolve_design(REF, "tangnano9k")
-    assert sdk.calls == [("harurun78/tangnano9k-pwm:1.0.0", "tangnano9k/nanopynq", sdk.calls[0][2], PROD)]
-    assert first == cache / "registry.fabricgate.dev_api_v1/harurun78/tangnano9k-pwm/1.0.0/tangnano9k"
+    assert sdk.calls == [("fabricgate/pwm:1.0.0", "tangnano9k/nanopynq", sdk.calls[0][2], PROD)]
+    assert first == cache / "registry.fabricgate.dev_api_v1/fabricgate/pwm/1.0.0/tangnano9k"
     assert sorted(p.name for p in first.iterdir()) == [WARNINGS, "deps", "manifest.yaml", "pwm.fs", "pwm.npq"]
     assert resolve_design(REF, "tangnano9k") == first and len(sdk.calls) == 1  # no second pull
+    # A board-agnostic design ref caches each board in its own directory without collisions.
+    second_board = resolve_design(REF, "tangnano20k")
+    assert second_board == cache / "registry.fabricgate.dev_api_v1/fabricgate/pwm/1.0.0/tangnano20k"
+    assert len(sdk.calls) == 2 and sdk.calls[-1][1] == "tangnano20k/nanopynq"
     for n, (registry, folder) in enumerate(
         [
             ("http://localhost:8000/api/v1", "localhost_8000_api_v1"),
             ("http://localhost:9000/api/v1", "localhost_9000_api_v1"),  # another port is another registry
             ("https://user:secret@registry-staging.example/api/v1", "registry-staging.example_api_v1"),
         ],
-        start=2,
+        start=3,
     ):
         sdk.registry = registry
         got = resolve_design(REF, "tangnano9k")
@@ -131,7 +137,7 @@ def test_failed_pull_leaves_nothing_and_is_retried(sdk, tmp_path):
     sdk.fail = OSError("connection reset")
     with pytest.raises(OSError, match="connection reset"):
         resolve_design(REF, "tangnano9k")
-    parent = tmp_path / "cache/nanopynq/fabricgate" / "registry.fabricgate.dev_api_v1/harurun78/tangnano9k-pwm/1.0.0"
+    parent = tmp_path / "cache/nanopynq/fabricgate" / "registry.fabricgate.dev_api_v1/fabricgate/pwm/1.0.0"
     assert list(parent.iterdir()) == []  # neither the half-written folder nor the final one
     sdk.fail = None
     assert (resolve_design(REF, "tangnano9k") / "pwm.npq").is_file() and len(sdk.calls) == 2
@@ -142,19 +148,19 @@ def test_yanked_or_deprecated_is_said_on_every_open(sdk):
         warnings.simplefilter("error")  # a version the registry says nothing about opens quietly
         resolve_design(REF, "tangnano9k")
     sdk.said = {
-        "yanked_warning": "harurun78/tangnano9k-pwm:2.0.0 is yanked: bad timing\x1b[2J\nok",
-        "deprecated_warning": "harurun78/tangnano9k-pwm is deprecated",
-        "shell_yanked_warning": "Shell harurun78/shell:1.0.0 is yanked",
-        "dependency_yanked_warnings": ["Dependency harurun78/uart:1.0.0 is yanked"],
+        "yanked_warning": "fabricgate/pwm:2.0.0 is yanked: bad timing\x1b[2J\nok",
+        "deprecated_warning": "fabricgate/pwm is deprecated",
+        "shell_yanked_warning": "Shell fabricgate/shell:1.0.0 is yanked",
+        "dependency_yanked_warnings": ["Dependency fabricgate/uart:1.0.0 is yanked"],
     }
     for _ in range(2):  # the second open comes from the cache, without asking the registry
         with pytest.warns(UserWarning) as said:
             resolve_design(REF.replace("1.0.0", "2.0.0"), "tangnano9k")
         assert [str(w.message) for w in said] == [
-            "FabricGate: harurun78/tangnano9k-pwm:2.0.0 is yanked: bad timing?[2J?ok",  # no escapes, one line
-            "FabricGate: harurun78/tangnano9k-pwm is deprecated",
-            "FabricGate: Shell harurun78/shell:1.0.0 is yanked",
-            "FabricGate: Dependency harurun78/uart:1.0.0 is yanked",
+            "FabricGate: fabricgate/pwm:2.0.0 is yanked: bad timing?[2J?ok",  # no escapes, one line
+            "FabricGate: fabricgate/pwm is deprecated",
+            "FabricGate: Shell fabricgate/shell:1.0.0 is yanked",
+            "FabricGate: Dependency fabricgate/uart:1.0.0 is yanked",
         ]
     assert len(sdk.calls) == 2
 
@@ -169,11 +175,11 @@ def test_a_warnings_file_from_the_publisher_is_replaced(sdk):
 @pytest.mark.parametrize(
     "design, board",
     [
-        ("fabricgate://harurun78/tangnano9k-pwm", "tangnano9k"),  # no version
-        ("fabricgate://harurun78/tangnano9k-pwm:latest", "tangnano9k"),
-        ("fabricgate://../tangnano9k-pwm:1.0.0", "tangnano9k"),
-        ("fabricgate://harurun78/../../x:1.0.0", "tangnano9k"),
-        ("fabricgate://Harurun78/tangnano9k-pwm:1.0.0", "tangnano9k"),
+        ("fabricgate://fabricgate/pwm", "tangnano9k"),  # no version
+        ("fabricgate://fabricgate/pwm:latest", "tangnano9k"),
+        ("fabricgate://../pwm:1.0.0", "tangnano9k"),
+        ("fabricgate://fabricgate/../../x:1.0.0", "tangnano9k"),
+        ("fabricgate://Fabricgate/pwm:1.0.0", "tangnano9k"),
         (REF, None),
         (REF, "../tangnano9k"),
     ],

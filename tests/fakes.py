@@ -453,8 +453,8 @@ class FakeGowinDevice:
 
 
 def pwm_netlist(names: bool = True) -> dict:
-    """yosys' JSON of examples/tangnano9k_pwm after `hierarchy; proc` (nanopynq.build.collect.elaborate), cut to what
-    collect() reads. names: the (* npq_name *) attributes of base_regs.v and the example's top.v."""
+    """yosys' JSON of tests/data/pwm_9k after `hierarchy; proc` (nanopynq.build.collect.elaborate), cut to what
+    collect() reads. names: the (* npq_name *) attributes of base_regs.v and the fixture's top.v."""
 
     def mod(hdlname, cells=None, **params):
         return {

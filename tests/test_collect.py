@@ -16,8 +16,9 @@ from nanopynq.npq import design_id
 from tests.fakes import own_netlist, pwm_netlist
 
 ROOT = Path(__file__).resolve().parent.parent
-EXAMPLE = ROOT / "examples" / "tangnano9k_pwm"
-HAND = tomllib.loads((Path(__file__).parent / "data" / "pwm_hand.toml").read_text())["ips"]  # all by hand
+DATA = Path(__file__).resolve().parent / "data"
+EXAMPLE = DATA / "pwm_9k"
+HAND = tomllib.loads((DATA / "pwm_hand.toml").read_text())["ips"]  # all by hand
 sys.path.insert(0, str(ROOT / "tools"))
 import build_base as bb  # noqa: E402
 
