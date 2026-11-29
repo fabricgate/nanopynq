@@ -15,8 +15,9 @@
 //    taken one falling edge later (sdr_n)
 //  - the host samples TDO while TCK is high, and TDO (= sr[0]) only changes after a falling edge
 // Needs the board clock to be several times faster than TCK (BL702: about 2 MHz vs 27 MHz).
-// Bus: same as uartbone_bridge (bus_stb held until bus_ack). The response is written into sr at the
-// ack, so a slave must ack before the next scan starts shifting (a few TCK periods; base_regs acks in 1 clock).
+// Bus: same as uartbone_bridge (bus_stb held until bus_ack). Responses are held in resp_q and loaded
+// into sr only when not shifting (and not waiting for Update-DR), so a slow slave acking mid-scan
+// never corrupts TDO or the incoming command, and an Update-DR cannot mutate bus_* while bus_stb is high.
 module jtag_bridge (
     input             clk,
     input             rst,
@@ -26,19 +27,23 @@ module jtag_bridge (
     input             jtag_update_dr,
     input             jtag_enable,
     output            jtag_tdo,
-    output reg [29:0] bus_adr,
-    output reg [31:0] bus_dat_w,
+    output reg [29:0] bus_adr = 30'd0,
+    output reg [31:0] bus_dat_w = 32'd0,
     input      [31:0] bus_dat_r,
-    output reg        bus_we,
-    output reg        bus_stb,
+    output reg        bus_we = 1'b0,
+    output reg        bus_stb = 1'b0,
     input             bus_ack
 );
     reg [63:0] sr = 64'd0;
+    reg [63:0] resp_q = 64'd0;
     reg sdr_n = 1'b0;
+    reg scanned = 1'b0;
     reg [2:0] tck_s = 0;
     reg [1:0] tdi_s = 0, sdr_s = 0, udr_s = 0, en1_s = 0;
     wire tck_fall = tck_s[2] & ~tck_s[1];
     wire shifting = en1_s[1] & sdr_s[1];
+    wire in_shift = shifting | sdr_n;
+    wire [63:0] ack_word = {1'b1, 31'd0, bus_we ? 32'd0 : bus_dat_r};
     assign jtag_tdo = sr[0];
 
     always @(posedge clk) begin
@@ -47,24 +52,50 @@ module jtag_bridge (
         sdr_s <= {sdr_s[0], jtag_shift_dr};
         udr_s <= {udr_s[0], jtag_update_dr};
         en1_s <= {en1_s[0], jtag_enable};
+
+        if (!en1_s[1]) begin
+            scanned <= 1'b0;
+            sdr_n   <= 1'b0;
+            sr      <= resp_q;
+        end
+
+        if (bus_stb && bus_ack) begin
+            bus_stb <= 1'b0;
+            resp_q  <= ack_word;
+            if (!in_shift && !scanned) sr <= ack_word;
+        end
+
         if (tck_fall) begin
             sdr_n <= shifting;
-            if (shifting | sdr_n) sr <= {tdi_s[1], sr[63:1]};
-            if (en1_s[1] & udr_s[1]) begin
+            if (in_shift) begin
+                sr      <= {tdi_s[1], sr[63:1]};
+                scanned <= 1'b1;
+            end else if (en1_s[1] & udr_s[1]) begin
+                scanned <= 1'b0;
                 if (sr[63]) begin
-                    bus_adr   <= sr[61:32];
-                    bus_we    <= sr[62];
-                    bus_dat_w <= sr[31:0];
-                    bus_stb   <= 1'b1;
+                    if (!bus_stb || bus_ack) begin
+                        bus_adr   <= sr[61:32];
+                        bus_we    <= sr[62];
+                        bus_dat_w <= sr[31:0];
+                        bus_stb   <= 1'b1;
+                        resp_q    <= 64'd0;
+                        sr        <= 64'd0;
+                    end else begin
+                        sr <= resp_q;
+                    end
                 end else begin
-                    sr <= 64'd0;
+                    resp_q <= 64'd0;
+                    sr     <= 64'd0;
                 end
             end
         end
-        if (bus_stb && bus_ack) begin
+
+        if (rst) begin
             bus_stb <= 1'b0;
-            sr      <= {1'b1, 31'd0, bus_we ? 32'd0 : bus_dat_r};
+            sr      <= 64'd0;
+            resp_q  <= 64'd0;
+            sdr_n   <= 1'b0;
+            scanned <= 1'b0;
         end
-        if (rst) bus_stb <= 1'b0;
     end
 endmodule

@@ -268,6 +268,42 @@ async def reset_while_writing_header_drops_that_frame(dut):
     await reset_mid_frame(dut, 2)
 
 
+async def hw_rst_mid_frame(dut, state):
+    """Asserting hardware rst while st is S_RUN (1) or S_HDR (2) must reset the FSM cleanly without deadlocking."""
+    ram = await setup(dut)
+    Source(dut, lines=12, width=40, vblank=1500)
+    await wr(dut, CTRL, 1)
+    await wait_for(dut, WSEQ, lambda v: v >= 1, cycles=400000, what="a frame")
+    for _ in range(200000):
+        await ClockCycles(dut.clk, 1)
+        if int(dut.ring.st.value) == state and int(dut.ring.accept.value) and int(dut.ring.wseq.value) >= 1:
+            break
+    else:
+        raise TimeoutError(f"never in state {state}")
+    dut.rst.value = 1
+    await ClockCycles(dut.clk, 5)
+    dut.rst.value = 0
+    await ClockCycles(dut.clk, 5)
+    assert int(dut.ring.st.value) == 0
+    assert [await rd(dut, a) for a in (WSEQ, RSEQ, DROPPED)] == [0, 0, 0]
+    await wr(dut, CTRL, 1)
+    await wait_for(dut, WSEQ, lambda v: v >= 1, cycles=800000, what="a frame after hw rst")
+    hdr, data = await read_slot(dut, 0, 480)
+    assert ((hdr >> 16) & 0x7FFF, hdr >> 31) == (0, 0)
+    assert data == frame_data(data[0], 480)
+    check_ram(ram)
+
+
+@cocotb.test()
+async def hw_rst_in_s_hdr_does_not_deadlock(dut):
+    await hw_rst_mid_frame(dut, 2)
+
+
+@cocotb.test()
+async def hw_rst_in_s_run_recovers_cleanly(dut):
+    await hw_rst_mid_frame(dut, 1)
+
+
 @cocotb.test()
 async def fetch_timeout_is_flagged(dut):
     ram = await setup(dut)
