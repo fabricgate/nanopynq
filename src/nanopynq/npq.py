@@ -19,6 +19,8 @@ FORMAT = "nanopynq-design/2"  # what write_npq writes
 # /1 has no bitstream.family, link.usb_vid or link.usb_pid: a host without a board table cannot load its .fs
 FORMATS = ("nanopynq-design/1", FORMAT)
 MAX_BYTES = 1 << 20
+# a .fs is read no further than this; the largest bundled one (tangmega138kpro-ddr3) is about 35 MB
+MAX_FS = 256 << 20
 MAX_DEPTH = 64  # objects and lists; the top object is 1
 MAX_SAFE = 2**53 - 1
 MAX_FILE = 255
@@ -461,6 +463,23 @@ def _description(name: str, ip: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _fs_sha256(bit: Path, folder: Path) -> str | None:
+    """sha256 of the .fs, None if there is none. V12 for a symbolic link (the file must be the folder's own) and
+    for a file past MAX_FS, which is hashed piece by piece and never read past MAX_FS + 1 bytes."""
+    if bit.is_symlink() or not bit.resolve().is_relative_to(folder.resolve()):
+        _fail("V12", "bitstream.file", f"{bit.name} is a symbolic link or outside {folder}; copy the file there")
+    if not bit.is_file():
+        return None
+    h, n = hashlib.sha256(), 0
+    with bit.open("rb") as f:
+        while chunk := f.read(min(1 << 20, MAX_FS + 1 - n)):
+            h.update(chunk)
+            n += len(chunk)
+            if n > MAX_FS:
+                _fail("V12", "bitstream.file", f"{bit.name} is larger than {MAX_FS} bytes")
+    return h.hexdigest()
+
+
 def load_npq(path: Path, check_bitstream: bool = True) -> Npq:
     """Read a .npq: `path` is the file, or a folder holding exactly one *.npq (spec 5.1). Checks V1-V11, then the .fs
     named by bitstream.file (V12), in the order of spec 5.7 steps 1-3. With check_bitstream=False V12 is skipped: the
@@ -482,7 +501,7 @@ def load_npq(path: Path, check_bitstream: bool = True) -> Npq:
         bit = path.parent / doc["bitstream"]["file"]  # V3 allows no folder separators
         actual = None
         if check_bitstream:
-            actual = hashlib.sha256(bit.read_bytes()).hexdigest() if bit.is_file() else None
+            actual = _fs_sha256(bit, path.parent)
         if check_bitstream and actual != doc["bitstream"]["sha256"]:
             _fail("V12", "bitstream.sha256", f"{bit.name}: " + (f"sha256 is {actual}" if actual else "not found"))
     except NpqError as e:

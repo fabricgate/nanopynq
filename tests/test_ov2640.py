@@ -39,7 +39,7 @@ def test_set_size_qqvga_writes_window_and_zoom(monkeypatch):
     assert (1, 0x11, 0x03) in bus.writes and (0, 0xD3, 0x88) in bus.writes  # CLKRC, R_DVP_SP
 
 
-@pytest.mark.parametrize("w,h", [(800, 600), (161, 120), (160, 100)])
+@pytest.mark.parametrize("w,h", [(800, 600), (161, 120), (160, 100), (0, 0), (-16, -12), (-160, -120)])
 def test_unsupported_sizes_rejected(w, h):
     with pytest.raises(ValueError):
         make()[0].set_size(w, h)

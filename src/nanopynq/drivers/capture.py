@@ -35,5 +35,11 @@ class Capture(DefaultIP):
             time.sleep(0.01)
 
     def data(self, length: int) -> bytes:
+        """The first `length` bytes of the buffer (wait() gives the length of the frame)."""
+        if not length:
+            return b""  # the bus has no zero-word read
+        capacity = self.capacity
+        if not 0 < length <= capacity:
+            raise ValueError(f"length must be 0 .. {capacity} (the capture buffer), not {length}")
         words = self._transport.read(self.description["phys_addr"] + WINDOW, (length + 3) // 4)
         return b"".join(w.to_bytes(4, "little") for w in words)[:length]

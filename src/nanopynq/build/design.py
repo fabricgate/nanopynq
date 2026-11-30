@@ -24,7 +24,6 @@ import hashlib
 import importlib.metadata as md
 import json
 import platform
-import re
 import shutil
 import subprocess
 import sys
@@ -39,7 +38,7 @@ from nanopynq.boards import BoardInfo, get_board, list_boards, npq_family, npq_l
 from nanopynq.build.collect import CollectError as CollectError  # re-exported: __main__ catches it from here
 from nanopynq.build.collect import collect, elaborate, load_descriptions, merge
 from nanopynq.build.crosscheck import Result, _family, crosscheck
-from nanopynq.build.gowin import build_gowin
+from nanopynq.build.gowin import UNQUOTABLE, VERILOG_ID, build_gowin
 from nanopynq.doctor import check_yowasp
 from nanopynq.npq import FILE, design_id, write_npq
 
@@ -49,7 +48,6 @@ RTL_PREFIX = "nanopynq:"
 REQUIRED = ("name", "board", "sources", "constraints")
 OPTIONAL = {"top": "top", "seed": 1, "check": {}, "ips": {}}
 CHECK = {"inputs": {}, "depth": 32}
-VERILOG_ID = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
 TOOLS = ("yowasp-yosys", "yowasp-nextpnr-himbaechel-gowin", "Apycula", "yowasp-runtime", "wasmtime")
 
 
@@ -94,10 +92,15 @@ def _resolve(folder: Path, entry: Any, key: str) -> tuple[str, Path]:
         if "/" in name or "\\" in name or not p.is_file():
             known = ", ".join(sorted(f.name for f in RTL_DIR.glob("*.v")))
             raise ConfigError(f"{key}: {entry!r} is not a shared RTL file; there are: {known}")
-        return entry, p
-    p = folder / entry
-    if not p.is_file():
-        raise ConfigError(f"{key}: {p} not found")
+    else:
+        p = folder / entry
+        if not p.is_file():
+            raise ConfigError(f"{key}: {p} not found")
+    if UNQUOTABLE.search(p.resolve().as_posix()):  # the folder's own name counts too: yosys gets the whole path
+        raise ConfigError(
+            f"{key}: {str(p.resolve())!r} has a '\"', '\\' or control character, which yosys cannot be given; "
+            "rename or move it"
+        )
     return entry, p
 
 

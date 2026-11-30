@@ -97,3 +97,27 @@ def test_high_speed_debugger_writes_16_kib_chunks():
     fake.out.clear()
     m.shift_bytes(bytes(40000))
     assert bytes(fake.out).startswith(bytes([0x19, 0xFE, 0x3F]))  # 16383 bytes write-only, then 1 read back
+
+
+def test_open_interrupted_closes_the_handle_and_is_not_wrapped():
+    class Interrupted(FakeD2xx):
+        def setup(self, handle):
+            raise KeyboardInterrupt
+
+    fake = Interrupted([d2xx_device(0)])
+    with pytest.raises(KeyboardInterrupt):
+        opened(fake)
+    assert fake.closed == 1
+
+
+@pytest.mark.parametrize("call", [lambda m: m.shift_bytes(b"\x01\x02"), lambda m: m.idle(8)])
+def test_failed_flush_is_purged_before_shift_bytes_or_idle_with_nothing_queued_over_d2xx(call):
+    fake = FakeD2xx([d2xx_device(0)])
+    m = opened(fake)
+    m.shift(0x42, 8)
+    with pytest.raises(TransportTimeout):
+        m.flush()
+    fake.pending += b"late"
+    purges = fake.purges
+    call(m)
+    assert fake.purges == purges + 1

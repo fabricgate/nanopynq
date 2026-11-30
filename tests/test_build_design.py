@@ -1,6 +1,7 @@
 import json
 import shutil
 import subprocess
+import sys
 from dataclasses import replace
 from pathlib import Path
 from subprocess import CompletedProcess
@@ -96,6 +97,13 @@ def test_config_errors_name_the_key(design, old, new, match):
     edit(design, old, new)
     with pytest.raises(bd.ConfigError, match=match):
         bd.load_config(design)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows file names cannot hold '\"'")
+def test_a_design_folder_yosys_cannot_take_in_quotes_is_a_config_error(design, tmp_path):
+    folder = design.rename(tmp_path / 'my"pwm')
+    with pytest.raises(bd.ConfigError, match=r"sources\[\d+\]: .*yosys"):
+        bd.load_config(folder)
 
 
 def test_jtag_board_refusal_lists_every_board_with_a_uart(design):

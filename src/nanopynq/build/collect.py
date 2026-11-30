@@ -25,7 +25,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any, cast
 
-from nanopynq.build.gowin import tool_path
+from nanopynq.build.gowin import check_top, tool_path
 from nanopynq.errors import BuildError
 from nanopynq.manifest import DEFAULT_ADDR_RANGE
 
@@ -113,6 +113,7 @@ def elaborate(
     """The design after hierarchy (+ proc, which write_json needs) as yosys' JSON, in out_dir/elab.json. The Gowin
     primitives are read as a library, as the crosscheck does; -selected leaves out the library's own modules,
     which write_json cannot write."""
+    check_top(top)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     abs_out, copied = out_dir.resolve(), dict[str, Path]()

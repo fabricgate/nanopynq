@@ -21,14 +21,21 @@ WARNINGS = ".nanopynq-warnings"
 
 def bundled_boards(name: str) -> list[str]:
     """Boards that ship a bundled design called `name` (folder data/designs/<board>-<name>)."""
-    return sorted(p.name[: -len(name) - 1] for p in _DESIGNS.glob(f"*-{name}") if p.is_dir())
+    # not glob: `name` is the user's, and "*" or "[" in it are no wildcards
+    return sorted(p.name[: -len(name) - 1] for p in _DESIGNS.iterdir() if p.name.endswith(f"-{name}") and p.is_dir())
 
 
 def resolve_design(design: str | Path, board: str | None) -> Path:
     if str(design).startswith("fabricgate://"):
         return _pull_fabricgate(str(design), board)
     name = str(design)
-    if board is not None and "/" not in name and "\\" not in name and (_DESIGNS / f"{board}-{name}").is_dir():
+    if (
+        board is not None
+        and BOARD.fullmatch(board)
+        and "/" not in name
+        and "\\" not in name
+        and (_DESIGNS / f"{board}-{name}").is_dir()
+    ):
         return _DESIGNS / f"{board}-{name}"
     return Path(design)
 
@@ -70,7 +77,11 @@ def _pull_fabricgate(design: str, board: str | None) -> Path:
             ]
             # kept with the design, as later calls never ask the registry again. Written even when empty, so a file
             # of that name pulled from the publisher is replaced. The registry's text is the publisher's too: no
-            # escape sequences or line breaks reach the terminal
+            # escape sequences or line breaks reach the terminal. A link or folder of that name goes first: writing
+            # through a link would change a file outside the design
+            if (tmp / WARNINGS).is_dir() and not (tmp / WARNINGS).is_symlink():
+                shutil.rmtree(tmp / WARNINGS)
+            (tmp / WARNINGS).unlink(missing_ok=True)
             (tmp / WARNINGS).write_text(
                 "".join("".join(c if c.isprintable() else "?" for c in w) + "\n" for w in said), encoding="utf-8"
             )

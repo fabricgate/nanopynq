@@ -1,10 +1,13 @@
 import copy
 import json
 import re
+import sys
+from importlib.resources import files
 from pathlib import Path
 
 import pytest
 
+from nanopynq import npq as npq_mod
 from nanopynq.errors import ManifestError, NpqError
 from nanopynq.manifest import load_manifest
 from nanopynq.npq import Npq, design_id, load_npq, parse_npq, write_npq
@@ -183,6 +186,39 @@ def test_fs_missing_is_v12(tmp_path):
     with pytest.raises(NpqError, match="not found") as e:
         load_npq(p)
     assert e.value.rule == "V12"
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need privileges on Windows")
+@pytest.mark.parametrize("target", ["real.fs", "../outside.fs", "../missing.fs"])
+def test_fs_that_is_a_symbolic_link_is_v12(tmp_path, target):
+    folder = tmp_path / "design"
+    folder.mkdir()
+    p = _write(folder)
+    fs = folder / "base.fs"
+    if target == "../missing.fs":
+        fs.unlink()
+    else:
+        fs.rename(folder / target)  # the same bytes, so only the link itself is wrong
+    fs.symlink_to(target)
+    with pytest.raises(NpqError, match="symbolic link") as e:
+        load_npq(p)
+    assert e.value.rule == "V12"
+
+
+def test_fs_larger_than_max_fs_is_v12_and_up_to_it_is_read(tmp_path, monkeypatch):
+    p = _write(tmp_path)
+    size = (tmp_path / "base.fs").stat().st_size
+    monkeypatch.setattr(npq_mod, "MAX_FS", size)
+    assert load_npq(p).sha256 is not None
+    monkeypatch.setattr(npq_mod, "MAX_FS", size - 1)
+    with pytest.raises(NpqError, match="larger than") as e:
+        load_npq(p)
+    assert e.value.rule == "V12"
+
+
+def test_the_largest_bundled_fs_is_well_within_max_fs():
+    designs = Path(str(files("nanopynq").joinpath("data/designs")))
+    assert max(p.stat().st_size for p in designs.glob("*/*.fs")) * 4 < npq_mod.MAX_FS
 
 
 def test_v11_comes_before_v12(tmp_path):

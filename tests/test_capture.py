@@ -17,6 +17,21 @@ def test_wait_returns_length_and_data_reads_window_in_one_burst():
     assert bus.window_reads == [(0x18000, 3)]
 
 
+def test_data_of_nothing_reads_nothing():
+    bus = FakeCameraBus(frame=bytes(range(10)))
+    assert Capture(CAP, bus).data(0) == b""
+    assert bus.window_reads == []
+
+
+@pytest.mark.parametrize("length", [-1, 257])
+def test_data_outside_the_buffer_is_a_value_error(length):
+    bus = FakeCameraBus(capacity=256)
+    with pytest.raises(ValueError, match="256"):
+        Capture(CAP, bus).data(length)
+    assert bus.window_reads == []
+    assert len(Capture(CAP, bus).data(256)) == 256
+
+
 def test_capacity_register():
     assert Capture(CAP, FakeCameraBus(capacity=256)).capacity == 256
 

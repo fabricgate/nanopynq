@@ -1,3 +1,4 @@
+import re
 import shutil
 import subprocess
 import tempfile
@@ -7,14 +8,27 @@ from pathlib import Path
 from nanopynq.boards import BoardInfo
 from nanopynq.errors import BuildError
 
+VERILOG_ID = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
+# what can end or break a "..." in a yosys -p script (yosys has no escapes); Windows paths come with forward slashes
+UNQUOTABLE = re.compile(r'["\\\x00-\x1f\x7f]')
+
+
+def check_top(top: str) -> None:
+    """top goes into yosys scripts unquoted: only a plain Verilog module name is safe there."""
+    if type(top) is not str or not VERILOG_ID.fullmatch(top):
+        raise ValueError(f"top: {top!r} is not a Verilog module name")
+
 
 def tool_path(p: Path, out_dir: Path, copied: dict[str, Path]) -> str:
     """Path of an input as the tools (run with cwd=out_dir) must be given it.
 
     yowasp-runtime maps its own temp dir over the WASM-side /tmp, hiding the host temp dir, so an input
     under it is copied into out_dir; one already in out_dir is passed relative; any other is absolute.
+    Raises ValueError for a path with a '"', '\\' or control character, which a yosys script cannot hold.
     """
     p = Path(p).resolve()
+    if UNQUOTABLE.search(p.as_posix()):
+        raise ValueError(f"{str(p)!r}: yosys cannot be given a path with '\"', '\\' or a control character; rename it")
     if p.is_relative_to(out_dir):
         return p.relative_to(out_dir).as_posix()
     if not p.is_relative_to(Path(tempfile.gettempdir()).resolve()):
@@ -52,6 +66,7 @@ def build_gowin(
 
     All paths go to the tools as forward-slash strings (YoWASP's WASI runtime needs that on Windows).
     """
+    check_top(top)
     chparam = chparam_design_id(design_id, top)
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)

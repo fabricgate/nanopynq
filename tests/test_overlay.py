@@ -5,8 +5,9 @@ import pytest
 import nanopynq.overlay as overlay_mod
 from nanopynq import DefaultIP, Overlay
 from nanopynq.drivers.gpio import GPIOOut
-from nanopynq.errors import BoardNotResponding, ManifestError, PortOpenError
+from nanopynq.errors import BoardNotResponding, BridgeError, ManifestError, PortOpenError
 from nanopynq.transport.jtagbridge import JTAGBridge
+from tests.conftest import _design
 from tests.fakes import FakeJtagBridgeDevice, FakeUARTBoneDevice
 
 
@@ -251,6 +252,20 @@ def test_jtag_open_errors_pass_through(tmp_design_4k):
 
     with pytest.raises(PortOpenError):
         Overlay(tmp_design_4k, programmer=lambda b, f: None, open_jtag=boom)
+
+
+def test_jtag_open_bridge_error_shows_what_came_back(tmp_design_4k):
+    def bad(link):
+        raise BridgeError(0xDEAD)
+
+    with pytest.raises(BoardNotResponding, match="bad JTAG response 0x000000000000DEAD"):
+        Overlay(tmp_design_4k, programmer=lambda b, f: None, open_jtag=bad)
+
+
+def test_manifest_for_a_board_nanopynq_does_not_know_is_a_manifest_error(tmp_path):
+    _design(tmp_path, board="tangnano99k", family="gw1n-9c", transport="uart", leds=6)
+    with pytest.raises(ManifestError, match="tangnano99k"):
+        Overlay(tmp_path, download=False, port="X", open_port=pytest.fail, programmer=pytest.fail)
 
 
 def test_close_releases_bridge(tmp_design_4k):

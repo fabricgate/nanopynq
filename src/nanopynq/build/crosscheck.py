@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from nanopynq.boards import BoardInfo
-from nanopynq.build.gowin import chparam_design_id, tool_path
+from nanopynq.build.gowin import check_top, chparam_design_id, tool_path
 from nanopynq.errors import BuildError
 from nanopynq.manifest import DEFAULT_ADDR_RANGE
 
@@ -215,6 +215,7 @@ def crosscheck(
     design_id: the DESIGN_ID synthesis will set on the top, so that the check elaborates the same circuit.
     Raises BuildError when yosys fails or prints something unexpected.
     """
+    check_top(top)
     t0 = time.monotonic()
     inputs = inputs or {}
     # the CPUs this process may use (os.cpu_count() counts all of them, also under taskset or a container limit)

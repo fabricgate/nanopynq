@@ -289,7 +289,7 @@ class OV2640:
     def set_size(self, width: int, height: int) -> None:
         """4:3 output sizes up to 400x296, from the CIF sensor mode (esp32-camera set_framesize/set_window).
         Call set_format() afterwards: the sensor needs the format table again after a size change."""
-        if width * 3 != height * 4 or width % 4 or height % 4 or width > 400 or height > 296:
+        if width * 3 != height * 4 or width % 4 or height % 4 or not 0 < width <= 400 or not 0 < height <= 296:
             raise ValueError(f"unsupported size {width}x{height}: 4:3, multiples of 4, up to 400x296")
         max_x, max_y, off_x, off_y = 1600 // 4, min(1200 // 4, 296), 0, 0  # CIF mode of the 4:3 window
         max_x, max_y, w, h = max_x // 4, max_y // 4, width // 4, height // 4
