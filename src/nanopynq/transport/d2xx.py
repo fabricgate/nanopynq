@@ -151,6 +151,9 @@ class D2xxMpsse(Mpsse):
 
     def _write(self, data: bytes, expected: int = 0) -> None:
         try:
+            # Extra bytes still on their way when the last _read returned: this answer would come after them.
+            if late := self.d2xx.queued(self.handle):
+                raise TransportTimeout(expected, expected + late)
             if self.d2xx.write(self.handle, data) != len(data):
                 raise TransportTimeout(expected, 0)
         except OSError as e:
@@ -159,10 +162,12 @@ class D2xxMpsse(Mpsse):
     def _read(self, n: int) -> bytes:
         try:
             out = self.d2xx.read(self.handle, n)
+            # FT_Read stops at n: more than asked for stays queued (answers out of step, as in Mpsse._read)
+            extra = self.d2xx.queued(self.handle) if len(out) == n else 0
         except OSError as e:
             raise TransportTimeout(n, 0) from e
-        if len(out) < n:
-            raise TransportTimeout(n, len(out))
+        if len(out) < n or extra:
+            raise TransportTimeout(n, len(out) + extra)
         return out
 
     def _drain(self) -> None:

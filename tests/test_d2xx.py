@@ -121,3 +121,37 @@ def test_failed_flush_is_purged_before_shift_bytes_or_idle_with_nothing_queued_o
     purges = fake.purges
     call(m)
     assert fake.purges == purges + 1
+
+
+def test_more_bytes_than_asked_for_is_an_error_over_d2xx():
+    # FT_Read stops at the bytes asked for: the rest waits in the queue and would start the next answer.
+    fake = FakeD2xx([d2xx_device(0)])
+    m = opened(fake)
+    m.shift(0, 8)
+    fake.next_reply = bytes([0x0A << 1, 0x00, 0xFA, 0x3B])  # the answer plus a "bad command" report
+    with pytest.raises(TransportTimeout) as e:
+        m.flush()
+    assert (e.value.expected, e.value.received) == (2, 4)
+    purges = fake.purges
+    m.shift(0, 8)
+    fake.next_reply = bytes([0x0B << 1, 0x00])
+    assert m.flush() == [0x0B]  # the next flush drops what was left
+    assert fake.purges == purges + 1
+
+
+def test_bytes_that_arrive_after_a_read_fail_the_next_write_before_it_goes_out():
+    # Extra bytes can still be on their way when FT_Read returns: the next command must not go out behind them.
+    fake = FakeD2xx([d2xx_device(0)])
+    m = opened(fake)
+    m.shift(0, 8)
+    fake.next_reply = bytes([0x0A << 1, 0x00])
+    assert m.flush() == [0x0A]
+    fake.pending += bytes([0xFA, 0x3B])  # arrives after that read returned
+    sent = len(fake.out)
+    m.shift(0, 8)
+    with pytest.raises(TransportTimeout):
+        m.flush()
+    assert len(fake.out) == sent
+    m.shift(0, 8)
+    fake.next_reply = bytes([0x0B << 1, 0x00])
+    assert m.flush() == [0x0B]

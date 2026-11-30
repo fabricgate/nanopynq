@@ -137,7 +137,7 @@ const cases = JSON.parse(process.argv[2]);
 const usb = {
   async controlTransferOut() {},
   async transferOut(ep, b) { return { status: "ok", bytesWritten: b.length }; },
-  async transferIn() { return { status: "ok", data: new DataView(Uint8Array.from([1, 0x60, 0, 0, 0, 0, 0, 0, 0, 0]).buffer) }; },
+  async transferIn() { return { status: "ok", data: new DataView(Uint8Array.from([1, 0x60, 0, 0, 0, 0, 0]).buffer) }; },
 };
 const bits = (n, w) => n.toString(2).padStart(w, "0");
 (async () => {
@@ -293,3 +293,35 @@ def test_js_jtag_hardening():
     assert out["cmdBad"] == ["RangeError"] * 6
     assert out["readBad"] == ["RangeError"] * 6
     assert out["writeBad"] == ["RangeError"] * 6
+
+
+_EXTRA = """
+const j = require(process.argv[1]);
+(async () => {
+  const reads = [];
+  let next = null; // what the debugger sends after the next write: 2 status bytes, then the answer
+  const usb = {
+    async controlTransferOut() {},
+    async transferOut(ep, b) { if (next) { reads.push(next); next = null; } return { status: "ok", bytesWritten: b.length }; },
+    async transferIn() { return { status: "ok", data: new DataView(Uint8Array.from(reads.shift() || [1, 0x60]).buffer) }; },
+  };
+  const m = new j.Mpsse(usb, 512, 100);
+  const flush = (answer) => {
+    next = [1, 0x60, ...answer];
+    m.shift(0, 8);
+    return m.flush().then((v) => Number(v[0]), (e) => e.message);
+  };
+  const out = {};
+  out.extra = await flush([0x0a << 1, 0, 0xfa, 0x3b]); // the answer plus a "bad command" report
+  out.stale = m._stale;
+  out.exact = await flush([0x0b << 1, 0]);
+  console.log(JSON.stringify(out));
+})();
+"""
+
+
+def test_js_more_bytes_than_asked_for_is_an_error_not_dropped():
+    # as mpsse.py: extra bytes mean the answers are out of step (a late one, or 0xFA "bad command")
+    out = json.loads(node(_EXTRA, str(JS)))
+    assert "out of step" in str(out["extra"]) and out["stale"] is True
+    assert out["exact"] == 0x0B
