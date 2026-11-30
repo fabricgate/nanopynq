@@ -221,6 +221,7 @@ def _yosys_callers(tmp_path, run):
     }
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="Windows file names cannot hold these characters")
 @pytest.mark.parametrize("caller", ["build_gowin", "elaborate", "crosscheck"])
 @pytest.mark.parametrize(
     "folder, name", [("src", 'to"p.v'), ("src", "to\np.v"), ("src", "top.v\\"), ('my"src', "top.v")]

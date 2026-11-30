@@ -174,6 +174,7 @@ def test_a_warnings_file_from_the_publisher_is_replaced(sdk):
         assert (resolve_design(REF, "tangnano9k") / WARNINGS).read_text(encoding="utf-8") == ""
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need privileges on Windows")
 @pytest.mark.parametrize("kind", ["link", "dangling link", "folder"])
 def test_a_warnings_link_or_folder_from_the_publisher_is_replaced(sdk, tmp_path, kind):
     victim = tmp_path / "victim.txt"

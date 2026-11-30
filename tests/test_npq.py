@@ -1,6 +1,7 @@
 import copy
 import json
 import re
+import sys
 from importlib.resources import files
 from pathlib import Path
 
@@ -187,6 +188,7 @@ def test_fs_missing_is_v12(tmp_path):
     assert e.value.rule == "V12"
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need privileges on Windows")
 @pytest.mark.parametrize("target", ["real.fs", "../outside.fs", "../missing.fs"])
 def test_fs_that_is_a_symbolic_link_is_v12(tmp_path, target):
     folder = tmp_path / "design"
