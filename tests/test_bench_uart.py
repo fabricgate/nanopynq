@@ -25,7 +25,7 @@ class StepClock:
 def test_measure_issues_one_read_per_loop_and_right_word_count():
     for words in (1, 255):
         dev = FakeUARTBoneDevice({0: 0x4E505131})
-        n, elapsed = bench_uart.measure(UARTBone(dev, 115200), words, 3.0, StepClock())
+        n, elapsed = bench_uart.measure(UARTBone(dev, 3_000_000), words, 3.0, StepClock())  # 255 words fit one frame
         assert n == dev.frames == 2 and elapsed == 4.0
         assert dev.received[1] == words  # length byte of the last request frame
 
@@ -36,7 +36,7 @@ def test_bench_table_row_shape_and_values():
     cells = [c.strip() for c in row.strip("|").split("|")]
     assert cells[0] == "115200" and len(cells) == 3
     assert cells[1] == f"{2 / 4:.0f}" and float(cells[2]) == round(2 * 255 * 4 / 1000 / 4, 1)
-    assert dev.frames == 4  # 2 one-word + 2 burst reads
+    assert dev.frames == 6  # 2 one-word + 2 burst reads, each split 142 + 113 at 115200
 
 
 def test_bench_reports_no_response_on_silent_device():

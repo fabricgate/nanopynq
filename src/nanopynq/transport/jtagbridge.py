@@ -25,7 +25,7 @@ def _check(addr: int, burst: str, n: int = 1) -> int:
     if burst not in ("incr", "fixed"):
         raise ValueError(f"burst must be 'incr' or 'fixed', not {burst!r}")
     step = 4 if burst == "incr" else 0
-    if not 0 <= addr <= addr + step * (n - 1) < 1 << 32:  # a wider word address would spill into the write bit
+    if not 0 <= addr <= addr + step * max(n - 1, 0) < 1 << 32:  # a wider word address would spill into the write bit
         raise ValueError(f"address 0x{addr:x} (+{n} words) is out of the 32-bit range")
     return step
 

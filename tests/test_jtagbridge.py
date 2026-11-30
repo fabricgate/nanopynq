@@ -107,3 +107,12 @@ def test_chunk_is_capped_by_max_read():
     n = dev.flushes
     assert jb.read(0x0, 250) == list(range(250))
     assert dev.flushes - n == 6
+
+
+@pytest.mark.parametrize("burst", ["incr", "fixed"])
+def test_empty_write_is_a_no_op_like_uartbone(burst):
+    dev = FakeJtagBridgeDevice()
+    jb = JTAGBridge(dev)
+    n = dev.flushes
+    jb.write(0x1000, [], burst=burst)
+    assert dev.flushes == n and dev.regs == {}
