@@ -467,15 +467,17 @@ def _fs_sha256(bit: Path, npq: Path, bundled: bool) -> str | None:
     """sha256 of the .fs, None if there is none. V12 when a symbolic link takes the .fs out of the folder of the .npq:
     the file it leads to must sit directly in the folder the .npq was found in, or, for a design bundled with nanopynq,
     in the folder the .npq's own link leads to (installers such as uv with link-mode=symlink link every file of the
-    package into one folder of their cache). V12 also for a file past MAX_FS, which is hashed piece by piece and never
-    read past MAX_FS + 1 bytes."""
+    package into one folder of their cache), under a name that bitstream.file allows. V12 also for a file past MAX_FS,
+    which is hashed piece by piece and never read past MAX_FS + 1 bytes."""
     try:
-        real = bit.resolve().parent
-        inside = real == npq.parent.resolve() or (bundled and real == npq.resolve().parent)
+        real = bit.resolve()
+        folder = real.parent == npq.parent.resolve() or (bundled and real.parent == npq.resolve().parent)
+        inside = folder and FILE.fullmatch(real.name) is not None  # a name bitstream.file could give too (V3)
     except (OSError, RuntimeError):  # a link loop: RuntimeError before Python 3.13
         inside = False
     if not inside:
-        _fail("V12", "bitstream.file", f"{bit.name} is a symbolic link out of {npq.parent}; copy the file there")
+        why = f"a symbolic link out of {npq.parent} or to a name bitstream.file cannot have"
+        _fail("V12", "bitstream.file", f"{bit.name} is {why}; copy the file there")
     if not bit.is_file():
         return None
     h, n = hashlib.sha256(), 0

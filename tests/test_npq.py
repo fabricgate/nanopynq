@@ -201,7 +201,8 @@ def _link_files(src: Path, dst: Path) -> Path:
 
 
 @SYMLINKS
-@pytest.mark.parametrize("target", ["../outside.fs", "../missing.fs"])
+# sub/: not directly in the folder; .hidden: in it, but under a name bitstream.file cannot give
+@pytest.mark.parametrize("target", ["../outside.fs", "../missing.fs", "sub/real.fs", ".hidden"])
 def test_fs_that_links_out_of_the_folder_is_v12(tmp_path, target):
     folder = tmp_path / "design"
     folder.mkdir()
@@ -210,6 +211,7 @@ def test_fs_that_links_out_of_the_folder_is_v12(tmp_path, target):
     if target == "../missing.fs":
         fs.unlink()
     else:
+        (folder / target).parent.mkdir(exist_ok=True)
         fs.rename(folder / target)  # the same bytes, so only the link itself is wrong
     fs.symlink_to(target)
     with pytest.raises(NpqError, match="symbolic link") as e:
