@@ -70,8 +70,8 @@ def load_manifest(design_dir: Path) -> Manifest:
         raise
     except (KeyError, TypeError, ValueError, AttributeError, yaml.YAMLError) as e:
         raise ManifestError(f"{path}: malformed manifest ({type(e).__name__}: {e})") from e
-    # or below the folder manifest.yaml's own link leads to, as when uv's link-mode=symlink installed the package
-    if not any(bitstream.is_relative_to(d) for d in (design_dir.resolve(), path.resolve().parent)):
+    # or directly in the folder manifest.yaml's own link leads to, as when uv's link-mode=symlink installed the package
+    if not (bitstream.is_relative_to(design_dir.resolve()) or bitstream.parent == path.resolve().parent):
         raise ManifestError(f"{path}: bitstream path escapes the design directory: {art['file']}")
     if not bitstream.is_file():
         raise ManifestError(f"bitstream not found: {bitstream}")

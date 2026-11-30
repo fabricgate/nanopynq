@@ -115,14 +115,15 @@ def test_resolve_design(tmp_path):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need privileges on Windows")
-@pytest.mark.parametrize("linked", ["bitstream", "both"])
+@pytest.mark.parametrize("linked", ["bitstream", "both", "below"])
 def test_bitstream_linked_out_of_the_design_is_refused(tmp_design, linked):
-    design, a, b = (tmp_design / n for n in ("design", "a", "b"))
+    design, a = tmp_design / "design", tmp_design / "a"
+    b = a / "sub" if linked == "below" else tmp_design / "b"
     for d in (design, a, b):
         d.mkdir()
     (tmp_design / "manifest.yaml").rename(a / "manifest.yaml")
     (tmp_design / "base.fs").rename(b / "base.fs")
-    if linked == "both":  # links into two different folders, not one tree mirrored as uv does
+    if linked != "bitstream":  # links into two folders, or below the one manifest.yaml leads to: not uv's layout
         (design / "manifest.yaml").symlink_to(a / "manifest.yaml")
     else:
         (a / "manifest.yaml").rename(design / "manifest.yaml")

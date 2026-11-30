@@ -218,8 +218,9 @@ def test_fs_that_links_out_of_the_folder_is_v12(tmp_path, target):
 
 
 @SYMLINKS
-def test_npq_and_fs_linked_into_different_folders_is_v12(tmp_path):
-    a, b, site = tmp_path / "a", tmp_path / "b", tmp_path / "site"
+@pytest.mark.parametrize("fs_in", ["b", "a/sub"])  # a/sub: the .fs must sit directly in the folder, not below it
+def test_npq_and_fs_linked_into_different_folders_is_v12(tmp_path, fs_in):
+    a, b, site = tmp_path / "a", tmp_path / fs_in, tmp_path / "site"
     for d in (a, b, site):
         d.mkdir()
     _write(a)
