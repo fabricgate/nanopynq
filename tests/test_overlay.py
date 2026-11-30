@@ -32,6 +32,20 @@ def test_overlay_programs_then_opens_port_then_checks_id(tmp_design):
     assert dev.regs[0x1000 // 4] == 1
 
 
+def test_only_a_bundled_design_is_loaded_as_bundled(monkeypatch, tmp_design):
+    seen = []
+
+    def load_design(path, check_bitstream, bundled):
+        seen.append(bundled)
+        raise ManifestError("stop")
+
+    monkeypatch.setattr(overlay_mod, "load_design", load_design)
+    for design, board in (("base", "tangnano9k"), (tmp_design, None)):
+        with pytest.raises(ManifestError, match="stop"):
+            Overlay(design, board=board)
+    assert seen == [True, False]
+
+
 def test_programmer_receives_board_and_bitstream(tmp_design):
     got = []
     Overlay(

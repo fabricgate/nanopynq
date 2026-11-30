@@ -128,5 +128,5 @@ def test_bitstream_linked_out_of_the_design_is_refused(tmp_design, linked):
     else:
         (a / "manifest.yaml").rename(design / "manifest.yaml")
     (design / "base.fs").symlink_to(b / "base.fs")
-    with pytest.raises(ManifestError, match="escapes"):
-        load_manifest(design)
+    with pytest.raises(ManifestError, match="escapes"):  # even for a bundled design
+        load_manifest(design, bundled=True)

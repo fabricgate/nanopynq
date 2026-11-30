@@ -227,8 +227,8 @@ def test_npq_and_fs_linked_into_different_folders_is_v12(tmp_path, fs_in):
     (a / "base.fs").rename(b / "base.fs")
     (site / "base.npq").symlink_to(a / "base.npq")
     (site / "base.fs").symlink_to(b / "base.fs")
-    with pytest.raises(NpqError, match="symbolic link") as e:
-        load_npq(site)
+    with pytest.raises(NpqError, match="symbolic link") as e:  # even for a bundled design
+        load_npq(site, bundled=True)
     assert e.value.rule == "V12"
 
 
@@ -258,22 +258,29 @@ def test_links_that_stay_next_to_the_npq_load(tmp_path, linked):
 
 
 @SYMLINKS
-def test_design_laid_out_with_links_like_uv_loads(tmp_path):
-    """uv's link-mode=symlink: real folders in site-packages, each file an absolute link into the cache."""
+def test_design_laid_out_with_links_like_uv_loads_only_when_bundled(tmp_path):
+    """uv's link-mode=symlink: real folders in site-packages, each file an absolute link into the cache. A user's
+    folder may not do this: its .npq could link to a valid .npq that someone put next to any file of the user's."""
     cache = tmp_path / "cache" / "design"
     cache.mkdir(parents=True)
     _write(cache)
     site = _link_files(cache, tmp_path / "site" / "design")
     for p in (site, site / "base.npq"):
-        m = load_npq(p)
+        m = load_npq(p, bundled=True)
         assert m.sha256 is not None and m.bitstream == (cache / "base.fs").resolve()
+        with pytest.raises(NpqError, match="symbolic link") as e:
+            load_npq(p)
+        assert e.value.rule == "V12"
 
 
 @SYMLINKS
 @pytest.mark.parametrize("name", sorted(p.name for p in DESIGNS.iterdir() if p.is_dir()))
 def test_every_bundled_design_loads_when_installed_with_links(tmp_path, name):
-    m = load_design(_link_files(DESIGNS / name, tmp_path / name))
+    site = _link_files(DESIGNS / name, tmp_path / name)
+    m = load_design(site, bundled=True)
     assert m.sha256 is not None and m.bitstream == (DESIGNS / name / "base.fs").resolve()
+    with pytest.raises(ManifestError, match=r"symbolic link|escapes"):  # the same layout as a user's folder
+        load_design(site)
 
 
 def test_fs_larger_than_max_fs_is_v12_and_up_to_it_is_read(tmp_path, monkeypatch):
