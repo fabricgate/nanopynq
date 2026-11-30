@@ -27,6 +27,11 @@ class FrameRing(DefaultIP):
         return (self.read(WSEQ) - self.read(RSEQ)) & MASK
 
     @property
+    def nslots(self) -> int:
+        """Frames the ring holds."""
+        return self.read(SLOT_INFO) >> 16
+
+    @property
     def dropped(self) -> int:
         """Frames thrown away because the ring was full."""
         return self.read(DROPPED)

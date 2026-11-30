@@ -120,6 +120,8 @@ class Camera:
 
     def record(self, n: int, timeout: float | None = None) -> list[Frame]:
         """Take n frames at the sensor's rate into the ring, then read them all (bad ones left out)."""
+        if self.ring is not None and n > self.ring.nslots:  # before the ring is turned on
+            raise ValueError(f"record() takes at most {self.ring.nslots} frames (the ring's slots), not {n}")
         ring = self._ring_start()
         t_end = time.monotonic() + (3.0 + n if timeout is None else timeout)
         try:

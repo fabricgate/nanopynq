@@ -73,7 +73,12 @@ class Overlay:
         )  # checked before programming; no .fs read if not downloading
         if board is not None and board != self.manifest.board:
             raise ManifestError(f"board {board!r} does not match manifest board {self.manifest.board!r}")
-        self.board = get_board(self.manifest.board)
+        try:
+            self.board = get_board(self.manifest.board)
+        except KeyError:
+            raise ManifestError(
+                f"{self.design_dir}: board {self.manifest.board!r} is not a board nanopynq knows"
+            ) from None
         link = self.board.host_link
         if isinstance(self.manifest, Npq):  # the file's link (spec 10.7)
             kind = self.manifest.link["kind"]
@@ -107,8 +112,10 @@ class Overlay:
         if transport is None and link["kind"] == "jtag":
             try:  # PortNotFound / PortOpenError pass through: they carry their own next step
                 self._link = transport = (open_jtag or JTAGBridge.open)(link)
-            except (TransportTimeout, BridgeError):
+            except TransportTimeout:
                 self._not_responding(None)
+            except BridgeError as e:
+                self._not_responding(e)
         elif transport is None:
             baud = link["baudrate"]
             port = port or find_port(self.board)

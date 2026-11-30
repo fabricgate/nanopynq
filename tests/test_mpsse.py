@@ -452,3 +452,77 @@ def test_idle_msb_first_clocks_with_0x11():
     dev.out.clear()
     m.idle(17)  # 3 bytes: two by 0x11, the last read back by 0x39
     assert bytes(dev.out) == bytes([0x11, 1, 0, 0, 0, 0x39, 0, 0, 0x00, 0x87])
+
+
+def test_open_interrupted_releases_and_disposes_and_is_not_wrapped():
+    class Interrupted(FakeUsb):
+        def ctrl_transfer(self, *args):
+            if args[1] == 0x0B:  # while switching to MPSSE, e.g. Ctrl+C in the notebook
+                raise KeyboardInterrupt
+            super().ctrl_transfer(*args)
+
+    dev = Interrupted("A1")
+    with pytest.raises(KeyboardInterrupt):
+        opened(dev)
+    assert dev.released and dev.disposed
+
+
+def test_open_without_the_in_endpoint_is_port_open_error():
+    class NoIn(FakeUsb):
+        def get_active_configuration(self):
+            return {(0, 0): [SimpleNamespace(bEndpointAddress=0x02, wMaxPacketSize=self.pkt)]}
+
+    dev = NoIn("A1")
+    with pytest.raises(PortOpenError, match="0x81"):
+        opened(dev)
+    assert dev.released and dev.disposed
+
+
+def test_short_write_is_a_timeout_and_the_next_flush_purges():
+    class Short(FakeUsb):
+        short = False
+
+        def write(self, ep, data, timeout):
+            n = super().write(ep, data, timeout)
+            return n - 1 if self.short else n
+
+    dev = Short("A1")
+    m = opened(dev)
+    dev.short = True
+    m.shift(0, 8)
+    dev.next_reply = bytes([0x55 << 1, 0x00])  # an answer comes, but the command did not all go out
+    with pytest.raises(TransportTimeout):
+        m.flush()
+    dev.short = False
+    purges = dev.ctrl.count((0x40, 0x00, 1, 1, None, 1000))
+    m.shift(0, 8)
+    dev.next_reply = bytes([0x0A << 1, 0x00])
+    assert m.flush() == [0x0A]
+    assert dev.ctrl.count((0x40, 0x00, 1, 1, None, 1000)) == purges + 1
+
+
+def test_more_bytes_than_asked_for_is_an_error_not_dropped():
+    dev = FakeUsb("A1")
+    m = opened(dev)
+    m.shift(0, 8)
+    dev.next_reply = bytes([0x0A << 1, 0x00, 0xFA, 0x3B])  # the answer plus a "bad command" report
+    with pytest.raises(TransportTimeout) as e:
+        m.flush()
+    assert (e.value.expected, e.value.received) == (2, 4)
+
+
+@pytest.mark.parametrize("call", [lambda m: m.shift_bytes(b"\x01\x02"), lambda m: m.idle(8)])
+def test_failed_flush_is_purged_before_shift_bytes_or_idle_with_nothing_queued(call):
+    dev = EchoUsb("A1")
+    m = opened(dev)
+    m.shift(0, 8)
+    with pytest.raises(TransportTimeout):
+        m.flush()  # EchoUsb does not answer a plain shift
+    dev.reply(bytes([0xAA, 0x80]))  # its answer arrives late
+    purges = dev.ctrl.count((0x40, 0x00, 1, 1, None, 1000))
+    call(m)
+    assert dev.ctrl.count((0x40, 0x00, 1, 1, None, 1000)) == purges + 1
+    m.shift(0, 8)
+    dev.next_reply = bytes([0x0A << 1, 0x00])
+    assert m.flush() == [0x0A]  # nothing purged twice: the stale flag was cleared
+    assert dev.ctrl.count((0x40, 0x00, 1, 1, None, 1000)) == purges + 1

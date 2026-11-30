@@ -1,6 +1,6 @@
 import pytest
 
-from nanopynq.drivers.gpio import GPIOIn, GPIOOut
+from nanopynq.drivers.gpio import GPIOIn, GPIOOut, Pin
 from nanopynq.ip import DefaultIP, driver_for
 from tests.fakes import FakeTransport
 
@@ -98,3 +98,12 @@ def test_register_map_does_not_read_wo_or_read_effect_registers():
     reads = []
     assert DefaultIP(desc, Recording({0x1000: 1})).register_map == {"data": 1}
     assert reads == [0x1000]
+
+
+def test_input_pins_read_but_cannot_be_driven():
+    t = FakeTransport({0x2000: 0b10})
+    buttons = GPIOIn(buttons_desc(), t)
+    assert (buttons[0].read(), buttons[1].read()) == (0, 1)
+    assert not any(hasattr(buttons[1], m) for m in ("on", "off", "toggle"))
+    assert t.regs == {0x2000: 0b10}
+    assert isinstance(GPIOOut(leds_desc(), t)[0], Pin)

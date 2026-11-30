@@ -121,6 +121,11 @@ class Mpsse:
             usb.util.claim_interface(dev, 0)
             claimed = True
             ep_in = usb.util.find_descriptor(dev.get_active_configuration()[(0, 0)], bEndpointAddress=EP_IN)
+            if ep_in is None:
+                raise PortOpenError(
+                    f"USB device {vid:04x}:{pid:04x} has no IN endpoint 0x{EP_IN:02x} on interface 0: "
+                    "it is not the board's debugger"
+                )
             m = cls(dev, ep_in.wMaxPacketSize)
             for req, val in (
                 (0x00, 0),
@@ -133,14 +138,16 @@ class Mpsse:
                 dev.ctrl_transfer(0x40, req, val, IFACE_INDEX, None, 1000)
             time.sleep(0.05)
             m._setup()
-        except (usb.core.USBError, NotImplementedError, TransportTimeout) as e:
-            # NotImplementedError: libusb NOT_SUPPORTED, e.g. no WinUSB driver on the interface
+        except BaseException as e:  # Ctrl+C or a bug too: never leave the interface claimed
             try:
                 if claimed:
                     usb.util.release_interface(dev, 0)
             except usb.core.USBError:
                 pass
             usb.util.dispose_resources(dev)
+            # NotImplementedError: libusb NOT_SUPPORTED, e.g. no WinUSB driver on the interface
+            if not isinstance(e, (usb.core.USBError, NotImplementedError, TransportTimeout)):
+                raise
             hint = f" {_driver_hint()}" if sys.platform == "win32" else ""
             raise PortOpenError(
                 f"could not open the board's JTAG interface: {e}. If a previous Overlay holds it, call "
@@ -154,9 +161,11 @@ class Mpsse:
         import usb.core
 
         try:
-            self.dev.write(EP_OUT, data, 1000)
+            n = self.dev.write(EP_OUT, data, 1000)
         except usb.core.USBError as e:  # includes USBTimeoutError: the BL702 stopped taking data
             raise TransportTimeout(expected, 0) from e
+        if n != len(data):  # the rest of the commands never reached the debugger
+            raise TransportTimeout(expected, 0)
 
     def _read(self, n: int) -> bytes:
         import usb.core
@@ -172,9 +181,9 @@ class Mpsse:
                 raise TransportTimeout(n, len(out)) from e
             for i in range(0, len(raw), self.pkt):  # strip 2 modem-status bytes per packet
                 out += raw[i + 2 : i + self.pkt]
-        if len(out) < n:
+        if len(out) != n:  # more than asked for: answers out of step (a late one, or 0xFA "bad command")
             raise TransportTimeout(n, len(out))
-        return bytes(out[:n])
+        return bytes(out)
 
     def _drain(self) -> None:
         import usb.core
@@ -228,7 +237,7 @@ class Mpsse:
         """
         if not data:
             raise ValueError("shift_bytes needs at least one byte")
-        if self._cmd:
+        if self._cmd or self._stale:  # flush also drops what a failed transfer may still deliver
             self.flush()
         body, last = data[:-1], data[-1]
         try:
@@ -288,7 +297,7 @@ class Mpsse:
         back (0x39) and the host waits for it."""
         if clocks < 1:
             raise ValueError(f"idle needs clocks >= 1, not {clocks}")
-        if self._cmd:
+        if self._cmd or self._stale:  # flush also drops what a failed transfer may still deliver
             self.flush()
         n = -(-clocks // 8)
         try:

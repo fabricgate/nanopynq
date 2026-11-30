@@ -85,6 +85,15 @@ def test_record_waits_for_n():
     assert bus.fetches and not any(on for _, _, on in bus.fetches)  # read after the ring was turned off
 
 
+def test_record_more_than_the_ring_holds_is_refused_before_it_starts():
+    bus = FakeRingBus(incoming=[(bytes(19200), False)] * 5, nslots=4)
+    cam = ring_camera(bus)
+    with pytest.raises(ValueError, match="4"):
+        cam.record(5)
+    assert bus.ctrl_writes == []  # neither reset nor turned on
+    assert len(cam.record(4)) == 4
+
+
 def test_stream_needs_a_ring():
     cam = Camera(*parts(FakeCameraBus()))
     cam.start()

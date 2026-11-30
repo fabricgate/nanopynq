@@ -41,7 +41,7 @@ def _pulled(folder, board="tangnano9k"):
 @pytest.fixture
 def sdk(monkeypatch, tmp_path):
     """Fake fabricgate.sdk.pull and fabricgate.client.config.load_config; the cache goes to tmp_path."""
-    fake = types.SimpleNamespace(calls=[], registry=PROD, fail=None, said={}, extra={})
+    fake = types.SimpleNamespace(calls=[], registry=PROD, fail=None, said={}, extra={}, publish=None)
 
     def pull(design_ref, *, platform=None, output=None, registry=PROD, **kw):
         fake.calls.append((design_ref, platform, output, registry))
@@ -53,6 +53,8 @@ def sdk(monkeypatch, tmp_path):
         _pulled(output, board=board)
         for name, text in fake.extra.items():  # files the publisher put in the design
             (output / name).write_text(text, encoding="utf-8")
+        if fake.publish:  # anything else the publisher put there (links, folders)
+            fake.publish(output)
         return types.SimpleNamespace(
             **{
                 "path": str(output),
@@ -170,6 +172,24 @@ def test_a_warnings_file_from_the_publisher_is_replaced(sdk):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         assert (resolve_design(REF, "tangnano9k") / WARNINGS).read_text(encoding="utf-8") == ""
+
+
+@pytest.mark.parametrize("kind", ["link", "dangling link", "folder"])
+def test_a_warnings_link_or_folder_from_the_publisher_is_replaced(sdk, tmp_path, kind):
+    victim = tmp_path / "victim.txt"
+    victim.write_text("keep me", encoding="utf-8")
+
+    def publish(output):
+        if kind == "folder":
+            (output / WARNINGS).mkdir()
+            (output / WARNINGS / "inside").write_text("x", encoding="utf-8")
+        else:
+            (output / WARNINGS).symlink_to(victim if kind == "link" else tmp_path / "nowhere")
+
+    sdk.publish = publish
+    w = resolve_design(REF, "tangnano9k") / WARNINGS
+    assert not w.is_symlink() and w.read_text(encoding="utf-8") == ""
+    assert victim.read_text(encoding="utf-8") == "keep me" and not (tmp_path / "nowhere").exists()
 
 
 @pytest.mark.parametrize(

@@ -142,8 +142,10 @@ class D2xxMpsse(Mpsse):
             d2xx.setup(handle)
             time.sleep(0.05)
             m._setup()
-        except (OSError, TransportTimeout) as e:
+        except BaseException as e:  # Ctrl+C or a bug too: never leave the handle open
             m.close()
+            if not isinstance(e, (OSError, TransportTimeout)):
+                raise
             raise PortOpenError(f"could not set up the board's JTAG interface through D2XX: {e}") from e
         return m
 

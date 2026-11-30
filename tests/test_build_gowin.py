@@ -7,8 +7,11 @@ from subprocess import CompletedProcess
 import pytest
 
 from nanopynq.boards import get_board
+from nanopynq.build.collect import elaborate
+from nanopynq.build.crosscheck import crosscheck
 from nanopynq.build.gowin import build_gowin, chparam_design_id
 from nanopynq.errors import BuildError
+from tests.test_npq import NINE_K
 
 BOARDS_DIR = Path(__file__).resolve().parent.parent / "gateware" / "boards"
 sys.path.insert(0, str(BOARDS_DIR.parent.parent / "tools"))
@@ -206,3 +209,45 @@ def test_same_named_temp_inputs_are_an_error(tmp_path, monkeypatch):
             run=run,
         )
     assert not calls
+
+
+def _yosys_callers(tmp_path, run):
+    """The three functions that put paths and top into a yosys -p script; each takes (sources, top)."""
+    board = get_board("tangnano9k")
+    return {
+        "build_gowin": lambda s, top: build_gowin(s, tmp_path / "t.cst", board, tmp_path / "out", top=top, run=run),
+        "elaborate": lambda s, top: elaborate(s, tmp_path / "elab", top=top, run=run),
+        "crosscheck": lambda s, top: crosscheck(NINE_K["ips"], s, board, tmp_path / "cc", top=top, run=run),
+    }
+
+
+@pytest.mark.parametrize("caller", ["build_gowin", "elaborate", "crosscheck"])
+@pytest.mark.parametrize(
+    "folder, name", [("src", 'to"p.v'), ("src", "to\np.v"), ("src", "top.v\\"), ('my"src', "top.v")]
+)
+def test_a_path_yosys_cannot_take_in_quotes_is_refused_before_yosys_runs(tmp_path, caller, folder, name):
+    (tmp_path / folder).mkdir()
+    (tmp_path / folder / name).write_text("x")
+    calls, run = recorder()
+    with pytest.raises(ValueError, match="yosys"):
+        _yosys_callers(tmp_path, run)[caller]([tmp_path / folder / name], "top")
+    assert calls == []
+
+
+@pytest.mark.parametrize("caller", ["build_gowin", "elaborate", "crosscheck"])
+@pytest.mark.parametrize("top", ["top; shell", "top -json x.json", "", "1top", 'top"'])
+def test_top_that_is_not_a_verilog_name_is_refused_before_yosys_runs(tmp_path, caller, top):
+    calls, run = recorder()
+    with pytest.raises(ValueError, match="top"):
+        _yosys_callers(tmp_path, run)[caller]([tmp_path / "top.v"], top)
+    assert calls == []
+
+
+def test_a_path_with_spaces_reaches_yosys_in_quotes(tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path / "elsewhere"))  # passed as an absolute path
+    (tmp_path / "my designs").mkdir()
+    src = tmp_path / "my designs" / "top v.v"
+    src.write_text("x")
+    calls, run = recorder()
+    build_gowin([src], tmp_path / "t.cst", get_board("tangnano9k"), tmp_path / "out", run=run)
+    assert f'read_verilog "{src.resolve().as_posix()}"' in calls[0][2]
