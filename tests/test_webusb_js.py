@@ -4,6 +4,8 @@ import json
 import random
 from pathlib import Path
 
+import pytest
+
 from nanopynq.transport.jtagbridge import _command
 from nanopynq.transport.mpsse import _resp_len, decode_shift, encode_shift
 from tests.jsrun import node
@@ -168,6 +170,12 @@ def test_js_refuses_a_gw1n_that_is_not_ready_before_erasing():
     out = _load(family="gw1n", status=NOT_READY_9K)
     assert out["name"] == "GowinNotReady" and out["cmds"] == [] and "0x21020" in out["message"]
     assert _load(family="gw1n", status=READY_9K) == ERASING
+
+
+@pytest.mark.parametrize("bit", [16, 15, 12], ids=["POR", "READY", "VLD"])
+def test_js_refuses_a_gw1n_with_any_one_of_por_ready_vld_clear(bit):
+    out = _load(family="gw1n", status=READY_9K & ~(1 << bit))
+    assert out["name"] == "GowinNotReady" and out["cmds"] == [], out
 
 
 def test_js_names_the_not_ready_gw1n_before_its_wrong_idcode():
