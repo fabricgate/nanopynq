@@ -2,6 +2,8 @@
 // leds @0x1000 (output), buttons @0x2000 (input). Unmapped addresses read 0xDEADBEEF and are
 // acked, so the bus never hangs. Active-high here: 1 = LED on / button pressed.
 // ext_*: add-on slaves outside base_regs share the bus; tie all three to 0 when there are none.
+// Every slave acks only the strobes that hit it (the default slave answers the rest), so a slave on
+// ext_* that acks several clocks late (bus_cdc, uflash_reader) needs no masked bus_stb.
 // npq_name: the IP names nanopynq build gives these instances (the attributes do not change the bitstream).
 module base_regs #(
     parameter LED_WIDTH = 6,

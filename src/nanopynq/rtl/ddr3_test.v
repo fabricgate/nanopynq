@@ -3,7 +3,7 @@
 // addresses, and CALIB in place of RD_LAT. A pass writes LENGTH words from word address START, then reads them back
 // and compares; PASSES passes run back to back. Every access moves the 8 words of one BL8 burst (master b of
 // ddr3_arb); one access is in flight at a time. Byte addresses from BASE (the bus is acked one clock after every
-// strobe it sees, reads give 0 unless hit):
+// strobe that hits, reads give 0 unless hit):
 //   +0x00 CTRL           (wo): [0] start (takes START/LENGTH/PASSES, clears ERRORS, FIRST_ERR_* and the cycle
 //                              counts), [1] stop, [2] with [0]: write one word per pass inverted (START + LENGTH/2)
 //   +0x04 STATUS         (ro): [0] running, [31:16] passes completed
@@ -116,7 +116,7 @@ module ddr3_test #(
     assign m_wmask = 32'hFFFF_FFFF;
 
     always @(posedge clk) begin
-        bus_ack <= !rst && bus_stb && !bus_ack;
+        bus_ack <= !rst && bus_stb && hit && !bus_ack;
         if (!hit) bus_dat_r <= 32'd0;
         else case (rel[3:0])
             4'd1:    bus_dat_r <= {done, 15'd0, run};

@@ -6,8 +6,7 @@
 // sclk side: req_t (2 flip-flops) starts s_stb with the latched adr/dat/we, which stay still while the
 // toggle crosses; s_stb drops the clock after s_ack, r_dat keeps the read data and ack_t toggles back.
 // A round trip is about 3 clk + 3 sclk + the slave's ack.
-// The other slaves on this bus ack every strobe one clock later and the bridge takes the first ack, so
-// the top must keep bus_stb from them while hit is high (camhdmi_top.v: stb & !hit).
+// The other slaves on this bus ack only the strobes that hit them, so no ack comes before this one.
 // Reset behavior: req_t and ack_t use a level-compared 2-phase toggle handshake (sclk runs whenever
 // req_s[1] != ack_t and clk completes whenever ack_s[1] == req_t). Requests arriving during srst are
 // preserved until srst releases, and a clk-side rst drains any in-flight ack_t before issuing a new cycle.

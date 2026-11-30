@@ -21,7 +21,7 @@ module top #(
         .clk(clk), .rst(rst), .uart_rx(uart_rx), .uart_tx(uart_tx),
         .bus_adr(adr), .bus_dat_w(dat_w), .bus_dat_r(dat_r), .bus_we(we), .bus_stb(stb), .bus_ack(ack));
 
-    // pwm_timer sits on base_regs' external port: it reads 0 outside its window and acks every strobe.
+    // pwm_timer sits on base_regs' external port: it reads 0 and does not ack outside its window.
     wire [31:0] pwm_dat;
     wire        pwm_ack, pwm_hit, pwm;
     wire [4:0]  leds;

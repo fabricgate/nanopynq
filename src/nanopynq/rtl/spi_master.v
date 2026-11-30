@@ -35,7 +35,7 @@ module spi_master #(
     assign mosi = sh[31];
 
     always @(posedge clk) begin
-        bus_ack <= !rst && bus_stb && !bus_ack;
+        bus_ack <= !rst && bus_stb && hit && !bus_ack;
         if (!hit) bus_dat_r <= 32'd0;
         else case (rel[1:0])
             2'd0:    bus_dat_r <= {29'd0, nm1, cs};

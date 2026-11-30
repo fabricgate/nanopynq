@@ -119,8 +119,9 @@ async def disable_stops_and_clears(dut):
 @cocotb.test()
 async def outside_its_window(dut):
     await setup(dut)
-    assert await bus(dut, BASE + 0x14) == 0
-    assert int(dut.hit.value) == 0
+    with pytest.raises(TimeoutError):  # no ack: base_regs' default slave answers there
+        await bus(dut, BASE + 0x14)
+    assert int(dut.hit.value) == 0 and int(dut.bus_dat_r.value) == 0
 
 
 @pytest.mark.sim

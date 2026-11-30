@@ -6,9 +6,8 @@
 // and raises XE = YE, the next clock raises SE (Tas), the next drops it (Tpws >= 5 ns), the next
 // samples DOUT 2 clocks after SE rose (Tacc <= 25 ns, plus the LUT inverters nextpnr puts on every
 // flash port when there is no EMCU), acks and drops XE / YE (Tah >= 25 ns). Needs clk <= 40 MHz.
-// The ack comes 4 clocks after the strobe; the other slaves on this bus ack every strobe after one
-// clock and the bridge takes the first ack, so the top must keep bus_stb from them while hit is high
-// (stb & !hit, as camhdmi_top.v does for bus_cdc).
+// The ack comes 4 clocks after the strobe; the other slaves on this bus ack only the strobes that hit
+// them, so no ack comes before this one.
 // GW1NS-4 (reports/report_4k_peripherals.md 3.8): never without an EMCU in the design (nextpnr then inverts
 // every FLASH256K port, so PROG / ERASE / NVSTR reach the flash as 1; the Gowin IDE refuses it, PA2090).
 // With an EMCU (tools/p0/uflash4k/uflash_emcu_top.v) it is safe but reads only zeros: on the GW1NSR-4C the

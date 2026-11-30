@@ -37,7 +37,7 @@ module top #(
         .jtag_update_dr(udr), .jtag_enable(en1), .jtag_tdo(tdo),
         .bus_adr(adr), .bus_dat_w(dat_w), .bus_dat_r(dat_r), .bus_we(we), .bus_stb(stb), .bus_ack(ack));
 
-    // two slaves behind the base's external port: each reads 0 outside its window and acks every strobe
+    // two slaves behind the base's external port: each reads 0 and does not ack outside its window
     wire [31:0] pwm_dat, mtr_dat;
     wire        pwm_ack, mtr_ack, pwm_hit, mtr_hit, leds, pwm;
     base_regs #(.LED_WIDTH(1), .BTN_WIDTH(2), .DESIGN_ID(DESIGN_ID)) regs (

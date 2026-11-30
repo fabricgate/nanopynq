@@ -43,7 +43,7 @@ module dvp_frontend #(
     wire [31:0] pclks_w, lines_w;
 
     always @(posedge clk) begin
-        bus_ack   <= !rst && bus_stb && !bus_ack;
+        bus_ack   <= !rst && bus_stb && hit && !bus_ack;
         case (rel[1:0])
             2'd0: bus_dat_r <= hit ? {28'd0, ctrl} : 32'd0;
             2'd1: bus_dat_r <= hit ? frames : 32'd0;
@@ -54,15 +54,19 @@ module dvp_frontend #(
         else if (hit && rel == 30'd0 && bus_stb && bus_we && !bus_ack) ctrl <= bus_dat_w[3:0];
         xclk   <= ctrl[0] & ~xclk;
         vs_s   <= {vs_s[1:0], vsync};
-        if (vs_s[1] & ~vs_s[2]) frames <= frames + 1'b1;
         fe_s   <= {fe_s[1:0], fe_t};
-        if (fe_s[2] ^ fe_s[1]) begin
-            pclks_c <= pclks_w; lines_c <= lines_w;
+        if (rst) begin
+            frames <= 32'd0; pclks_c <= 32'd0; lines_c <= 32'd0;
+        end else begin
+            if (vs_s[1] & ~vs_s[2]) frames <= frames + 1'b1;
+            if (fe_s[2] ^ fe_s[1]) begin
+                pclks_c <= pclks_w; lines_c <= lines_w;
+            end
         end
     end
 
     // pclk domain
-    reg [2:0] cfg_a = 3'd0, cfg_b = 3'd0;  // {frame level, keep}
+    reg [2:0] cfg_a = 3'd0, cfg_m = 3'd0, cfg_p = 3'd0, cfg_b = 3'd0;  // {frame level, keep}
     wire [1:0] keep_b = cfg_b[1:0];
     wire       high = cfg_b[2];
     reg       vs1 = 1'b0, vs2 = 1'b0, hr1 = 1'b0, hr2 = 1'b0, odd = 1'b0;
@@ -74,8 +78,12 @@ module dvp_frontend #(
     assign pclks_w = pclks_p;
     assign lines_w = lines_p;
     always @(posedge pclk) begin
+        // each bit crosses through its own 2 flip-flops, so they may land a clock apart: cfg_b takes a
+        // value only once it has held for 2 clocks, never a mix of old and new bits
         cfg_a <= ctrl[3:1];
-        cfg_b <= cfg_a;
+        cfg_m <= cfg_a;
+        cfg_p <= cfg_m;
+        if (cfg_m == cfg_p) cfg_b <= cfg_m;
         vs1 <= vsync; hr1 <= href; d1 <= d;
         vs2 <= vs1;   hr2 <= hr1;
         wstart <= high ? (vs1 & ~vs2) : (vs2 & ~vs1);

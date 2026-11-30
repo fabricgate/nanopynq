@@ -187,7 +187,7 @@ module frame_ring #(
     assign bus_dat_r = win_sel ? win_q : reg_q;
 
     always @(posedge clk) begin
-        bus_ack <= !rst && bus_stb && !bus_ack;
+        bus_ack <= !rst && bus_stb && hit && !bus_ack;
         win_sel <= win_hit;
         win_q   <= win[widx_r];
         case (rel[2:0])

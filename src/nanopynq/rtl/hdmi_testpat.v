@@ -34,7 +34,7 @@ module hdmi_testpat #(
     reg [2:0]  ft_s = 3'd0;
     wire       frame_t;
     always @(posedge clk) begin
-        bus_ack <= !rst && bus_stb && !bus_ack;
+        bus_ack <= !rst && bus_stb && hit && !bus_ack;
         case (rel[1:0])
             2'd0:    bus_dat_r <= hit ? {31'd0, solid} : 32'd0;
             2'd1:    bus_dat_r <= hit ? {8'd0, color} : 32'd0;

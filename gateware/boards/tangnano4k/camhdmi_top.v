@@ -63,11 +63,8 @@ module top #(
     wire [31:0] i2c_dat, dvp_dat, fb_dat;  // fb_*: bus_cdc's 27 MHz side
     wire        i2c_ack, i2c_hit, dvp_ack, dvp_hit, fb_ack, fb_hit;
     wire        leds;
-    // Every slave but bus_cdc acks every strobe one clock later (data gated by its hit), and the bridge
-    // takes the first ack. bus_cdc answers later, so on its hit the others must not see the strobe.
-    wire        stb_1clk = stb & !fb_hit;
     base_regs #(.LED_WIDTH(1), .BTN_WIDTH(2), .DESIGN_ID(DESIGN_ID)) regs (
-        .clk(clk), .rst(rst), .bus_adr(adr), .bus_dat_w(dat_w), .bus_we(we), .bus_stb(stb_1clk),
+        .clk(clk), .rst(rst), .bus_adr(adr), .bus_dat_w(dat_w), .bus_we(we), .bus_stb(stb),
         .bus_dat_r(dat_r), .bus_ack(ack), .leds(leds), .buttons(~btn),
         .ext_hit(i2c_hit | dvp_hit | fb_hit), .ext_dat_r(i2c_dat | dvp_dat | fb_dat),
         .ext_ack(i2c_ack | dvp_ack | fb_ack));
@@ -75,7 +72,7 @@ module top #(
 
     wire scl_low, sda_low;
     i2c_master #(.BASE(32'h0000_3000), .DIV(68)) i2c (
-        .clk(clk), .rst(rst), .bus_adr(adr), .bus_dat_w(dat_w), .bus_we(we), .bus_stb(stb_1clk),
+        .clk(clk), .rst(rst), .bus_adr(adr), .bus_dat_w(dat_w), .bus_we(we), .bus_stb(stb),
         .bus_dat_r(i2c_dat), .bus_ack(i2c_ack), .hit(i2c_hit),
         .scl_low(scl_low), .sda_low(sda_low), .scl_in(cam_scl), .sda_in(cam_sda));
     assign cam_scl = scl_low ? 1'b0 : 1'bz;  // open drain; 4.7k pull-ups to 2.5 V on the board
@@ -84,7 +81,7 @@ module top #(
     wire       wstart, wvalid, wend;
     wire [7:0] wdata;
     dvp_frontend #(.BASE(32'h0000_4000)) dvp (
-        .clk(clk), .rst(rst), .bus_adr(adr), .bus_dat_w(dat_w), .bus_we(we), .bus_stb(stb_1clk),
+        .clk(clk), .rst(rst), .bus_adr(adr), .bus_dat_w(dat_w), .bus_we(we), .bus_stb(stb),
         .bus_dat_r(dvp_dat), .bus_ack(dvp_ack), .hit(dvp_hit), .xclk(cam_xclk),
         .pclk(cam_pclk), .vsync(cam_vsync), .href(cam_href), .d(cam_d),
         .wstart(wstart), .wvalid(wvalid), .wdata(wdata), .wend(wend));
@@ -110,10 +107,17 @@ module top #(
         .CLKIN(clk), .CLKFB(1'b0), .RESET(1'b0), .RESET_P(1'b0), .FBDSEL(6'b0), .IDSEL(6'b0),
         .ODSEL(6'b0), .PSDA(4'b0), .DUTYDA(4'b0), .FDLY(4'b0), .VREN(1'b1),
         .CLKOUT(hclk), .CLKOUTP(), .CLKOUTD(), .CLKOUTD3(), .LOCK(hlock));
-    reg [4:0] hpor = 5'd0;  // hclk-domain reset until the PLL has locked
-    wire      hrst = !hpor[4];
+    // hclk-domain reset: set at once when the PLL loses lock, released on hclk through 2 flip-flops, then
+    // held 32 more hclk (395 ns, also O_hpram_reset_n: HyperRAM tRP >= 200 ns)
+    reg [1:0] hlock_s = 2'b00;
     always @(posedge hclk or negedge hlock)
-        if (!hlock) hpor <= 5'd0;
+        if (!hlock) hlock_s <= 2'b00;
+        else hlock_s <= {hlock_s[0], 1'b1};
+    wire      hlocked = hlock_s[1];
+    reg [5:0] hpor = 6'd0;
+    wire      hrst = !hpor[5];
+    always @(posedge hclk or negedge hlocked)
+        if (!hlocked) hpor <= 6'd0;
         else if (hrst) hpor <= hpor + 1'b1;
 
     wire [29:0] h_adr;

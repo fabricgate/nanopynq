@@ -26,8 +26,9 @@ module i2c_master #(
 );
     localparam OP_START = 3'd1, OP_STOP = 3'd2, OP_WRITE = 3'd3, OP_READ_ACK = 3'd4, OP_READ_NACK = 3'd5;
 
+    wire [29:0] rel = bus_adr - BASE[31:2];
     assign hit = (bus_adr == BASE[31:2]) || (bus_adr == BASE[31:2] + 30'd1);
-    wire cmd_wr = hit && !bus_adr[0] && bus_stb && bus_we && !bus_ack;
+    wire cmd_wr = hit && !rel[0] && bus_stb && bus_we && !bus_ack;
 
     reg        busy = 1'b0, nack = 1'b0;
     reg [2:0]  op = 3'd0;
@@ -44,8 +45,8 @@ module i2c_master #(
 
     always @(posedge clk) begin
         sda_s     <= {sda_s[0], sda_in};
-        bus_ack   <= !rst && bus_stb && !bus_ack;
-        bus_dat_r <= (hit && bus_adr[0]) ? {16'd0, rdata, 6'd0, nack, busy} : 32'd0;
+        bus_ack   <= !rst && bus_stb && hit && !bus_ack;
+        bus_dat_r <= (hit && rel[0]) ? {16'd0, rdata, 6'd0, nack, busy} : 32'd0;
         if (rst) begin
             busy <= 1'b0; scl_low <= 1'b0; sda_low <= 1'b0; nack <= 1'b0;
         end else if (!busy) begin

@@ -37,10 +37,10 @@ module clk_meter #(
         if (gcnt == GATE - 1) begin gcnt <= 32'd0; gate_t <= ~gate_t; end
         else gcnt <= gcnt + 1'b1;
         lock_s <= {lock_s[0], lock};
-        bus_ack <= !rst && bus_stb && !bus_ack;
+        bus_ack <= !rst && bus_stb && hit && !bus_ack;
         if (!hit) bus_dat_r <= 32'd0;
         else if (rel == 30'd0) bus_dat_r <= {{(24 - N){1'b0}}, valid, 7'd0, lock_s[1]};
-        else bus_dat_r <= {{(32 - W){1'b0}}, counts[(rel - 1) * W +: W]};
+        else bus_dat_r <= counts[(rel - 1) * W +: W];  // zero-extended, also for W = 32
     end
 
     genvar i;

@@ -3,7 +3,7 @@
   "board": "tangnano9k",
   "bitstream": {
     "file": "base.fs",
-    "sha256": "0e15164811e398367ddab57c192050994d22d441b66fed5982290182d8e61ef8",
+    "sha256": "a09040f0b8f3637e3a851d01cd2dda550acb85b7213bd11bc43a8226ce7cd4ba",
     "family": "gw1n"
   },
   "link": {

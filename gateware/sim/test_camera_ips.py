@@ -183,7 +183,7 @@ class DvpSource:
         self.dut, self.lines, self.width, self.frame = dut, lines, width, 0
         self.blank = 0 if frame_high else 1  # VSYNC level between frames
         cocotb.start_soon(Clock(dut.pclk, period_ns, unit="ns").start())
-        cocotb.start_soon(self._run())
+        self.task = cocotb.start_soon(self._run())  # cancel() it to stop the frames (PCLK keeps running)
 
     async def _run(self):
         d = self.dut
@@ -230,6 +230,17 @@ async def capture_one_frame_all_bytes(dut):
     data = await window(dut, 32)
     assert data == frame_bytes(data[0] // 64, 4, 8)
     assert data == await window(dut, 32)  # reading the window again gives the same bytes
+
+
+@cocotb.test()
+async def capture_pads_a_partial_last_word_with_zeros(dut):
+    await setup(dut)
+    DvpSource(dut, lines=3, width=7)  # 21 bytes: the last word holds byte 20 only
+    _status, length = await capture(dut)
+    assert length == 21
+    data = await window(dut, 21)
+    assert data == frame_bytes(data[0] // 64, 3, 7)
+    assert await bus_read(dut, CAP_WIN + 4 * 5) == data[20]  # not bytes 17 and 18 left over in [23:8]
 
 
 @cocotb.test()
@@ -297,6 +308,34 @@ async def pclks_and_lines_of_last_frame(dut):
         await ClockCycles(dut.clk, 50)
     assert await bus_read(dut, DVP + 0xC) == 4
     assert await bus_read(dut, DVP + 8) == 48
+
+
+@cocotb.test()
+async def rst_clears_the_dvp_counters(dut):
+    await setup(dut)
+    src = DvpSource(dut)
+    while src.frame < 3:
+        await ClockCycles(dut.clk, 50)
+    assert await bus_read(dut, DVP + 4) >= 2 and await bus_read(dut, DVP + 0xC) == 4
+    src.task.cancel()  # no more VSYNC edges or frame ends
+    dut.rst.value = 1
+    await ClockCycles(dut.clk, 20)  # a frame end toggle still crossing lands during rst
+    dut.rst.value = 0
+    assert [await bus_read(dut, DVP + a) for a in (4, 8, 0xC)] == [0, 0, 0]  # FRAMES, PCLKS, LINES
+
+
+@cocotb.test()
+async def rst_returns_ctrl_to_the_pclk_side(dut):
+    await setup(dut)
+    DvpSource(dut)
+    await bus_write(dut, DVP, 0b010)  # keep even bytes
+    await ClockCycles(dut.clk, 20)
+    dut.rst.value = 1
+    await ClockCycles(dut.clk, 5)
+    dut.rst.value = 0
+    await ClockCycles(dut.clk, 20)
+    _status, length = await capture(dut)
+    assert length == 32  # every byte again: CTRL = 0 has reached the pclk side
 
 
 @cocotb.test()

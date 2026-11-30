@@ -132,8 +132,9 @@ async def cs_stays_low_across_transfers_and_rises_on_request(dut):
 @cocotb.test()
 async def outside_its_window(dut):
     await setup(dut)
-    assert await bus(dut, BASE + 0xC) == 0
-    assert int(dut.hit.value) == 0
+    with pytest.raises(TimeoutError):  # no ack: base_regs' default slave answers there
+        await bus(dut, BASE + 0xC)
+    assert int(dut.hit.value) == 0 and int(dut.bus_dat_r.value) == 0
 
 
 @pytest.mark.sim

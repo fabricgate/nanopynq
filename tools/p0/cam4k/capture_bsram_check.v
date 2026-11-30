@@ -13,7 +13,7 @@ module top (input clk, input pclk, input vsync, input href, input [7:0] d, outpu
         .wclk(pclk), .wstart(vs2 & ~vs1), .wvalid(href), .wdata(d), .wend(~vs2 & vs1));
     always @(posedge clk) begin
         stb <= ~ack;
-        if (ack) begin adr <= (adr == 30'h6000 + 30'd5119) ? 30'h4000 : adr + 1'b1; acc <= acc ^ (^dat); end
+        if (ack) begin adr <= (adr == 30'h6000 + 30'd5119) ? 30'h4000 : (adr == 30'h4003) ? 30'h6000 : adr + 1'b1; acc <= acc ^ (^dat); end
     end
     assign led = acc;
 endmodule
