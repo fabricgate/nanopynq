@@ -362,6 +362,12 @@ ol.pwm.write(0x0, 1)                           # enable: LED 5 blinks once a sec
 
 The bundled designs are built with `tools/build_base.py`, which writes `base.fs`, `base.npq` and
 `build.json` (also the commit) into `src/nanopynq/data/designs/<board>-<design>`.
+Existing bundled designs (`base`, `sdram`, `ddr3`, `camera`, `camstream`) remain packaged so `pip install nanopynq`
+works offline out of the box. Going forward, new bundled designs are limited to the `base` design for newly
+supported boards; new sample and application designs belong in
+[fabricgate/fabricgate-examples](https://github.com/fabricgate/fabricgate-examples) and are distributed through
+FabricGate. A multi-board UART `fabricgate/base` design for use from the browser is planned there
+([fabricgate/fabricgate-examples#14](https://github.com/fabricgate/fabricgate-examples/issues/14)).
 The Tang Nano 9K and Tang Mega 138K Pro base designs are built with the pip tools.
 The Tang Nano 4K base design cannot be rebuilt with the pip tools yet. GW_JTAG on the GW1NS-4
 is in Apicula master (YosysHQ/apicula#578) but not in a released Apicula / nextpnr.
