@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Any
 
 from nanopynq.boards import BoardInfo
-from nanopynq.build.gowin import check_top, chparam_design_id, tool_path
+from nanopynq.build.gowin import check_top, chparam_design_id, tool_path, yosys_name
 from nanopynq.errors import BuildError
 from nanopynq.manifest import DEFAULT_ADDR_RANGE
 
@@ -227,7 +227,7 @@ def crosscheck(
         old.unlink()
     (out / "npqchk.v").write_text(master_verilog(ips), encoding="utf-8")
     copied: dict[str, Path] = {}
-    reads = " ".join(f'"{tool_path(s, out, copied)}"' for s in sources)
+    reads = " ".join(f'"{yosys_name(tool_path(s, out, copied))}"' for s in sources)
     family = _family(board)
     _yosys(
         f"read_verilog -specify -lib +/gowin/cells_sim.v +/gowin/cells_xtra_{family}.v; "

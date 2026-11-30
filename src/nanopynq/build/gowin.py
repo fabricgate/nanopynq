@@ -11,6 +11,8 @@ from nanopynq.errors import BuildError
 VERILOG_ID = re.compile(r"[A-Za-z_][A-Za-z0-9_$]*")
 # what can end or break a "..." in a yosys -p script (yosys has no escapes); Windows paths come with forward slashes
 UNQUOTABLE = re.compile(r'["\\\x00-\x1f\x7f]')
+# what read_verilog does not read as written, even in "...": glob characters, and a leading +/ (yosys' share dir) or ~/
+YOSYS_GLOB = re.compile(r"[*?\[]|^[+~](?=/)")
 
 
 def check_top(top: str) -> None:
@@ -19,12 +21,25 @@ def check_top(top: str) -> None:
         raise ValueError(f"top: {top!r} is not a Verilog module name")
 
 
+def yosys_name(name: str) -> str:
+    """name as read_verilog must be given it to read that file and only that one.
+
+    YoWASP's yosys glob-expands read_verilog's file names, on Windows too: a sibling that matches a '[', '*' or '?'
+    is read instead of the file, or as well. Each of those (and a leading '+' or '~' before a '/') goes in brackets,
+    which glob matches literally. Where glob cannot list the folder holding such a name (one without read
+    permission, or / under YoWASP), yosys falls back to the bracketed name and stops with "not found" instead of
+    reading the file.
+    """
+    return YOSYS_GLOB.sub(lambda m: f"[{m[0]}]", name)
+
+
 def tool_path(p: Path, out_dir: Path, copied: dict[str, Path]) -> str:
     """Path of an input as the tools (run with cwd=out_dir) must be given it.
 
     yowasp-runtime maps its own temp dir over the WASM-side /tmp, hiding the host temp dir, so an input
     under it is copied into out_dir; one already in out_dir is passed relative; any other is absolute.
     Raises ValueError for a path with a '"', '\\' or control character, which a yosys script cannot hold.
+    '[', '*' and '?' are fine: read_verilog gets yosys_name() of the result, and nextpnr does not glob-expand.
     """
     p = Path(p).resolve()
     if UNQUOTABLE.search(p.as_posix()):
@@ -75,7 +90,7 @@ def build_gowin(
     synth_json, pnr_json, fs_name = "synth.json", "pnr.json", f"{top}.fs"
     fs = out_dir / fs_name
 
-    reads = " ".join(f'"{tool_path(s, abs_out, copied)}"' for s in sources)
+    reads = " ".join(f'"{yosys_name(tool_path(s, abs_out, copied))}"' for s in sources)
     synth = (
         f'read_verilog {reads}; {chparam}synth_gowin -top {top} -json "{synth_json}" {" ".join(board.synth_args)}'
     ).rstrip()

@@ -25,7 +25,7 @@ from importlib.resources import files
 from pathlib import Path
 from typing import Any, cast
 
-from nanopynq.build.gowin import check_top, tool_path
+from nanopynq.build.gowin import check_top, tool_path, yosys_name
 from nanopynq.errors import BuildError
 from nanopynq.manifest import DEFAULT_ADDR_RANGE
 
@@ -117,7 +117,7 @@ def elaborate(
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     abs_out, copied = out_dir.resolve(), dict[str, Path]()
-    reads = " ".join(f'"{tool_path(s, abs_out, copied)}"' for s in sources)
+    reads = " ".join(f'"{yosys_name(tool_path(s, abs_out, copied))}"' for s in sources)
     script = (
         f"read_verilog -specify -lib +/gowin/cells_sim.v +/gowin/cells_xtra_{family}.v; "
         f'read_verilog {reads}; hierarchy -check -top {top}; proc; write_json -selected "elab.json"'

@@ -49,7 +49,7 @@ from pathlib import Path
 import yaml
 
 from nanopynq.boards import BoardInfo, get_board, npq_family, npq_link
-from nanopynq.build.gowin import build_gowin, chparam_design_id
+from nanopynq.build.gowin import build_gowin, chparam_design_id, yosys_name
 from nanopynq.errors import BuildError
 from nanopynq.npq import design_id, write_npq
 
@@ -467,6 +467,11 @@ def check_placement(pnr_json: Path, n_ios: int, top_row: set[str]) -> None:
     print(f"  placement: {len(bels)} IOs, the 13 HyperRAM ones on row 19, the top row as expected")
 
 
+def _read_name(s: Path) -> str:
+    """s as OSS yosys' read_verilog must be given it: yosys_name, except on Windows, whose native yosys has no glob."""
+    return Path(s).as_posix() if sys.platform == "win32" else yosys_name(Path(s).as_posix())
+
+
 def yosys_reads(sources: list[Path]) -> str:
     """yosys read commands, in the order given. Plain Verilog only: one read_verilog (as before). With
     SystemVerilog: one read_verilog per file, .sv with -defer -sv and -I RTL (ddr3_ctrl.sv `includes "ddr3/..."; YoWASP
@@ -474,11 +479,11 @@ def yosys_reads(sources: list[Path]) -> str:
     parameters of its instance: e-karge's ddr3_phy_2to1 has a GW2A branch whose IODELAY ports the GW5A cell library
     lacks, so elaborated with its defaults (GW5A = 0) it fails hierarchy -check."""
     if not any(Path(s).suffix == ".sv" for s in sources):
-        return "read_verilog " + " ".join(f'"{Path(s).as_posix()}"' for s in sources)
+        return "read_verilog " + " ".join(f'"{_read_name(s)}"' for s in sources)
     if any(c.isspace() for c in RTL.as_posix()):  # yosys takes -I only unquoted
         raise ValueError(f"the repository path has a space ({RTL}); yosys cannot take it as an include dir")
     sv = f" -defer -sv -I {RTL.as_posix()}"
-    return "; ".join(f'read_verilog{sv if Path(s).suffix == ".sv" else ""} "{Path(s).as_posix()}"' for s in sources)
+    return "; ".join(f'read_verilog{sv if Path(s).suffix == ".sv" else ""} "{_read_name(s)}"' for s in sources)
 
 
 def build_jtag_local(

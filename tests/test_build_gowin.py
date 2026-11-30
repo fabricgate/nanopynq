@@ -9,7 +9,7 @@ import pytest
 from nanopynq.boards import get_board
 from nanopynq.build.collect import elaborate
 from nanopynq.build.crosscheck import crosscheck
-from nanopynq.build.gowin import build_gowin, chparam_design_id
+from nanopynq.build.gowin import build_gowin, chparam_design_id, yosys_name
 from nanopynq.errors import BuildError
 from tests.test_npq import NINE_K
 
@@ -252,3 +252,68 @@ def test_a_path_with_spaces_reaches_yosys_in_quotes(tmp_path, monkeypatch):
     calls, run = recorder()
     build_gowin([src], tmp_path / "t.cst", get_board("tangnano9k"), tmp_path / "out", run=run)
     assert f'read_verilog "{src.resolve().as_posix()}"' in calls[0][2]
+
+
+@pytest.mark.parametrize(
+    "name, want",
+    [
+        ("top.v", "top.v"),
+        ("src[1]/top.v", "src[[]1]/top.v"),
+        ("x*/t?.v", "x[*]/t[?].v"),
+        ("/abs/p[1]/top.v", "/abs/p[[]1]/top.v"),
+        ("a]b/top.v", "a]b/top.v"),  # a lone ] is not special to glob
+        ("+/top.v", "[+]/top.v"),  # yosys reads +/ from its share dir
+        ("~/top.v", "[~]/top.v"),  # and ~/ from $HOME
+        ("a/+/~/top.v", "a/+/~/top.v"),
+        ("~top.v", "~top.v"),
+    ],
+)
+def test_yosys_name_makes_read_verilog_read_the_name_as_written(name, want):
+    assert yosys_name(name) == want
+
+
+@pytest.mark.parametrize("caller", ["build_gowin", "elaborate", "crosscheck"])
+def test_read_verilog_gets_the_glob_characters_escaped(tmp_path, monkeypatch, caller):
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path / "elsewhere"))  # passed as an absolute path
+    src = tmp_path / "src[1]" / "top.v"
+    src.parent.mkdir()
+    src.write_text("x")
+    calls, run = recorder(fail_on="yowasp-yosys")
+    with pytest.raises(BuildError):
+        _yosys_callers(tmp_path, run)[caller]([src], "top")
+    escaped = src.resolve().as_posix().replace("src[1]", "src[[]1]")
+    assert f'read_verilog "{escaped}"' in calls[0][-1]
+
+
+def test_the_cst_reaches_nextpnr_as_written(tmp_path, monkeypatch):  # nextpnr does not glob-expand its arguments
+    monkeypatch.setattr(tempfile, "gettempdir", lambda: str(tmp_path / "elsewhere"))
+    cst = tmp_path / "pins[1]" / "t.cst"
+    calls, run = recorder()
+    build_gowin([tmp_path / "top.v"], cst, get_board("tangnano9k"), tmp_path / "out", run=run)
+    assert "cst=" + cst.resolve().as_posix() in calls[1]
+
+
+@pytest.mark.toolchain
+@pytest.mark.parametrize(
+    "path, sibling",
+    [
+        ("src[1]/top.v", None),
+        ("src[1]/top.v", "src1/top.v"),  # unescaped, yosys read src1/top.v instead
+        ("x*/top.v", None),
+        ("x*/top.v", "xy/top.v"),  # unescaped, yosys read both
+        ("q?/top.v", None),
+        ("q?/top.v", "qz/top.v"),
+        ("top[1].v", "top1.v"),
+        ("+/top.v", None),
+        ("~/top.v", None),
+    ],
+)
+def test_yosys_reads_the_source_it_is_given(tmp_path, path, sibling):
+    if sys.platform == "win32" and any(c in path for c in "*?"):
+        pytest.skip("Windows file names cannot hold * or ?")
+    for name, o in ((path, 1), (sibling, 0)):
+        if name:  # a sibling read as well redefines the module: an error
+            (tmp_path / name).parent.mkdir(exist_ok=True)
+            (tmp_path / name).write_text(f"module intended(output o); assign o = {o}; endmodule\n")
+    elab = elaborate([tmp_path / path], tmp_path, top="intended")
+    assert elab["modules"]["intended"]["attributes"]["src"].startswith(f"{path}:")
