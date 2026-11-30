@@ -51,3 +51,56 @@ def test_truncated_response_raises_timeout_with_counts():  # Review Focus 2
     with pytest.raises(TransportTimeout) as e:
         UARTBone(dev, 115200).read(0, 1)
     assert (e.value.expected, e.value.received) == (4, 2)
+
+
+def test_max_read_burst_length_keeps_a_read_within_the_bridge_timeout():
+    # the 100 ms timer runs from the cmd byte to the last reply byte: 6 + 4k bytes of 10 bits, kept within half
+    for baud in (9600, 57600, 115200, 1_000_000, 3_000_000):
+        k = UARTBone.max_read_burst_length(baud)
+        assert 1 <= k <= 255 and (6 + 4 * k) * 10 / baud <= 0.05
+
+
+@pytest.mark.parametrize("burst,step", [("incr", 1), ("fixed", 0)])
+def test_long_read_is_split_by_baudrate(burst, step):
+    dev = FakeUARTBoneDevice({i: i for i in range(64)})
+    assert UARTBone(dev, 9600).read(0x40, 25, burst=burst) == [16 + step * i for i in range(25)]
+    frames = [dev.received[i : i + 6] for i in range(0, len(dev.received), 6)]
+    assert [f[1] for f in frames] == [10, 10, 5]
+    assert [int.from_bytes(f[2:], "big") for f in frames] == [16, 16 + 10 * step, 16 + 20 * step]
+
+
+def test_255_word_read_at_115200_is_split_under_the_100ms_timeout():
+    dev = FakeUARTBoneDevice()
+    UARTBone(dev, 115200).read(0, 255)
+    assert dev.frames == 2 and dev.received[1::6] == bytes([142, 113])
+
+
+@pytest.mark.parametrize("addr,length", [(1 << 32, None), (-4, None), ((1 << 32) - 4, 2)])
+def test_address_out_of_range_rejected_before_any_byte(addr, length):
+    dev = FakeUARTBoneDevice()
+    ub = UARTBone(dev, 115200)
+    with pytest.raises(ValueError, match="range"):
+        ub.read(addr, length)
+    with pytest.raises(ValueError, match="range"):
+        ub.write(addr, [1] * (length or 1))
+    assert dev.received == b""
+
+
+def test_top_word_address_is_accepted():
+    dev = FakeUARTBoneDevice({0x3FFF_FFFF: 9})
+    ub = UARTBone(dev, 115200)
+    assert ub.read((1 << 32) - 4) == 9
+    assert ub.read((1 << 32) - 4, 3, burst="fixed") == [9, 9, 9]
+    ub.write((1 << 32) - 4, [1, 2], burst="fixed")
+    assert dev.regs[0x3FFF_FFFF] == 2
+
+
+def test_zero_length_read_reports_length():
+    with pytest.raises(ValueError, match="length"):
+        UARTBone(FakeUARTBoneDevice(), 115200).read(0, 0)
+
+
+def test_empty_write_is_a_no_op():
+    dev = FakeUARTBoneDevice()
+    UARTBone(dev, 115200).write(0x1000, [])
+    assert dev.received == b""
