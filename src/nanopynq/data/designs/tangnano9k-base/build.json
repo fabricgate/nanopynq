@@ -1,13 +1,13 @@
 {
   "design": "tangnano9k-base",
   "command": "uv run python tools/build_base.py --board tangnano9k --design base --seed 1",
-  "commit": "b0fc750848cc46172e796d082165acbadb235aed",
+  "commit": "dc62d6bcf6fc7de8a99cb6022b6087f8a7e3c8a3",
   "dirty": false,
   "seed": 1,
   "sources": [
     {
       "file": "src/nanopynq/rtl/base_regs.v",
-      "sha256": "f10fc9ec21b064bc2c355f2a9c9f7013a03c406e58521816f65dce5feafcc2d3"
+      "sha256": "f9ea48bcce9d0fb1ef747d993e6737a10ef4ea11d625cb51d2c558bef5a33285"
     },
     {
       "file": "src/nanopynq/rtl/base_soc.v",
@@ -15,11 +15,11 @@
     },
     {
       "file": "src/nanopynq/rtl/regbus_gpio.v",
-      "sha256": "77eecf0be001d3aeb1257788f86c017da75beb814a8ad8e28641c0ea1e0adcf3"
+      "sha256": "4ba180506ebe235dbea07ce6d43b224bbf8c146387539a320d8dd459c9c127ea"
     },
     {
       "file": "src/nanopynq/rtl/sysinfo.v",
-      "sha256": "f0425089b02780cb44bb174b4c4198b7771f3d8953ef43b5783e062bf9fadf59"
+      "sha256": "2b54d5be665a4df14152bc2601b032ab0497869bef8e39b0ee2e8280f838daa2"
     },
     {
       "file": "src/nanopynq/rtl/uart_rx.v",
@@ -51,5 +51,5 @@
   },
   "python": "3.13.14",
   "os": "Linux x86_64",
-  "bitstream_sha256": "0e15164811e398367ddab57c192050994d22d441b66fed5982290182d8e61ef8"
+  "bitstream_sha256": "a09040f0b8f3637e3a851d01cd2dda550acb85b7213bd11bc43a8226ce7cd4ba"
 }
