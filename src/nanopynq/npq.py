@@ -463,11 +463,21 @@ def _description(name: str, ip: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _fs_sha256(bit: Path, folder: Path) -> str | None:
-    """sha256 of the .fs, None if there is none. V12 for a symbolic link (the file must be the folder's own) and
-    for a file past MAX_FS, which is hashed piece by piece and never read past MAX_FS + 1 bytes."""
-    if bit.is_symlink() or not bit.resolve().is_relative_to(folder.resolve()):
-        _fail("V12", "bitstream.file", f"{bit.name} is a symbolic link or outside {folder}; copy the file there")
+def _fs_sha256(bit: Path, npq: Path, bundled: bool) -> str | None:
+    """sha256 of the .fs, None if there is none. V12 when a symbolic link takes the .fs out of the folder of the .npq:
+    the file it leads to must sit directly in the folder the .npq was found in, or, for a design bundled with nanopynq,
+    in the folder the .npq's own link leads to (installers such as uv with link-mode=symlink link every file of the
+    package into one folder of their cache), under a name that bitstream.file allows. V12 also for a file past MAX_FS,
+    which is hashed piece by piece and never read past MAX_FS + 1 bytes."""
+    try:
+        real = bit.resolve()
+        folder = real.parent == npq.parent.resolve() or (bundled and real.parent == npq.resolve().parent)
+        inside = folder and FILE.fullmatch(real.name) is not None  # a name bitstream.file could give too (V3)
+    except (OSError, RuntimeError):  # a link loop: RuntimeError before Python 3.13
+        inside = False
+    if not inside:
+        why = f"a symbolic link out of {npq.parent} or to a name bitstream.file cannot have"
+        _fail("V12", "bitstream.file", f"{bit.name} is {why}; copy the file there")
     if not bit.is_file():
         return None
     h, n = hashlib.sha256(), 0
@@ -480,10 +490,11 @@ def _fs_sha256(bit: Path, folder: Path) -> str | None:
     return h.hexdigest()
 
 
-def load_npq(path: Path, check_bitstream: bool = True) -> Npq:
+def load_npq(path: Path, check_bitstream: bool = True, bundled: bool = False) -> Npq:
     """Read a .npq: `path` is the file, or a folder holding exactly one *.npq (spec 5.1). Checks V1-V11, then the .fs
     named by bitstream.file (V12), in the order of spec 5.7 steps 1-3. With check_bitstream=False V12 is skipped: the
-    .fs is not read (it may be absent) and `sha256` is None."""
+    .fs is not read (it may be absent) and `sha256` is None. `bundled` only for a design nanopynq ships (spec 5.7
+    step 3): its files may be links into another folder, as an installer laid them out."""
     path = Path(path)
     if path.is_dir():
         found = sorted(path.glob("*.npq"))
@@ -501,7 +512,7 @@ def load_npq(path: Path, check_bitstream: bool = True) -> Npq:
         bit = path.parent / doc["bitstream"]["file"]  # V3 allows no folder separators
         actual = None
         if check_bitstream:
-            actual = _fs_sha256(bit, path.parent)
+            actual = _fs_sha256(bit, path, bundled)
         if check_bitstream and actual != doc["bitstream"]["sha256"]:
             _fail("V12", "bitstream.sha256", f"{bit.name}: " + (f"sha256 is {actual}" if actual else "not found"))
     except NpqError as e:
@@ -518,14 +529,14 @@ def load_npq(path: Path, check_bitstream: bool = True) -> Npq:
     )
 
 
-def load_design(path: Path, check_bitstream: bool = True) -> Manifest:
+def load_design(path: Path, check_bitstream: bool = True, bundled: bool = False) -> Manifest:
     """The .npq at `path` (the file, or the one in the folder); a folder without a *.npq falls back to its
     manifest.yaml (spec 5.8, for designs not rebuilt yet). Decided up front: load_npq raises ManifestError for both a
-    missing and a broken .npq, and a broken one must not fall back."""
+    missing and a broken .npq, and a broken one must not fall back. `bundled` as in load_npq."""
     path = Path(path)
     if path.suffix == ".npq" or any(path.glob("*.npq")):
-        return load_npq(path, check_bitstream)
-    return load_manifest(path)
+        return load_npq(path, check_bitstream, bundled)
+    return load_manifest(path, bundled)
 
 
 def write_npq(bitstream: Path, board: str, family: str, link: dict[str, Any], ips: dict[str, Any]) -> Path:

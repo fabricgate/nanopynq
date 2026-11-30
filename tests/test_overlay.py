@@ -6,6 +6,7 @@ import nanopynq.overlay as overlay_mod
 from nanopynq import DefaultIP, Overlay
 from nanopynq.drivers.gpio import GPIOOut
 from nanopynq.errors import BoardNotResponding, BridgeError, ManifestError, PortOpenError
+from nanopynq.resolve import _DESIGNS
 from nanopynq.transport.jtagbridge import JTAGBridge
 from tests.conftest import _design
 from tests.fakes import FakeJtagBridgeDevice, FakeUARTBoneDevice
@@ -30,6 +31,21 @@ def test_overlay_programs_then_opens_port_then_checks_id(tmp_design):
     assert order == ["program", "open"]
     ol.leds[0].on()
     assert dev.regs[0x1000 // 4] == 1
+
+
+def test_only_a_bundled_design_is_loaded_as_bundled(monkeypatch, tmp_design):
+    seen = []
+
+    def load_design(path, check_bitstream, bundled):
+        seen.append(bundled)
+        raise ManifestError("stop")
+
+    monkeypatch.setattr(overlay_mod, "load_design", load_design)
+    out = _DESIGNS / "x" / ".." / ".." / "elsewhere"  # below the bundled folder in spelling only
+    for design, board in (("base", "tangnano9k"), (tmp_design, None), (out, None)):
+        with pytest.raises(ManifestError, match="stop"):
+            Overlay(design, board=board)
+    assert seen == [True, False, False]
 
 
 def test_programmer_receives_board_and_bitstream(tmp_design):

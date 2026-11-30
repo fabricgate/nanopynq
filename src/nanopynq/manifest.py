@@ -52,7 +52,9 @@ def _ip(name: str, ip: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def load_manifest(design_dir: Path) -> Manifest:
+def load_manifest(design_dir: Path, bundled: bool = False) -> Manifest:
+    """`bundled` only for a design nanopynq ships: its bitstream may also sit directly in the folder manifest.yaml's
+    own link leads to, as when uv's link-mode=symlink installed the package."""
     design_dir = Path(design_dir)
     path = design_dir / "manifest.yaml"
     if not path.is_file():
@@ -70,7 +72,7 @@ def load_manifest(design_dir: Path) -> Manifest:
         raise
     except (KeyError, TypeError, ValueError, AttributeError, yaml.YAMLError) as e:
         raise ManifestError(f"{path}: malformed manifest ({type(e).__name__}: {e})") from e
-    if not bitstream.is_relative_to(design_dir.resolve()):
+    if not (bitstream.is_relative_to(design_dir.resolve()) or (bundled and bitstream.parent == path.resolve().parent)):
         raise ManifestError(f"{path}: bitstream path escapes the design directory: {art['file']}")
     if not bitstream.is_file():
         raise ManifestError(f"bitstream not found: {bitstream}")

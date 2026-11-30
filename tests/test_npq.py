@@ -10,7 +10,7 @@ import pytest
 from nanopynq import npq as npq_mod
 from nanopynq.errors import ManifestError, NpqError
 from nanopynq.manifest import load_manifest
-from nanopynq.npq import Npq, design_id, load_npq, parse_npq, write_npq
+from nanopynq.npq import Npq, design_id, load_design, load_npq, parse_npq, write_npq
 
 SPEC = Path(__file__).resolve().parents[1] / "docs" / "spec_design_metadata.md"
 
@@ -188,9 +188,22 @@ def test_fs_missing_is_v12(tmp_path):
     assert e.value.rule == "V12"
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need privileges on Windows")
-@pytest.mark.parametrize("target", ["real.fs", "../outside.fs", "../missing.fs"])
-def test_fs_that_is_a_symbolic_link_is_v12(tmp_path, target):
+SYMLINKS = pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need privileges on Windows")
+DESIGNS = Path(str(files("nanopynq").joinpath("data/designs")))
+
+
+def _link_files(src: Path, dst: Path) -> Path:
+    """Lay out `dst` as uv's link-mode=symlink does: a real folder whose files are absolute links into `src`."""
+    dst.mkdir(parents=True)
+    for f in src.iterdir():
+        (dst / f.name).symlink_to(f.resolve())
+    return dst
+
+
+@SYMLINKS
+# sub/: not directly in the folder; .hidden: in it, but under a name bitstream.file cannot give
+@pytest.mark.parametrize("target", ["../outside.fs", "../missing.fs", "sub/real.fs", ".hidden"])
+def test_fs_that_links_out_of_the_folder_is_v12(tmp_path, target):
     folder = tmp_path / "design"
     folder.mkdir()
     p = _write(folder)
@@ -198,11 +211,78 @@ def test_fs_that_is_a_symbolic_link_is_v12(tmp_path, target):
     if target == "../missing.fs":
         fs.unlink()
     else:
+        (folder / target).parent.mkdir(exist_ok=True)
         fs.rename(folder / target)  # the same bytes, so only the link itself is wrong
     fs.symlink_to(target)
     with pytest.raises(NpqError, match="symbolic link") as e:
         load_npq(p)
+    assert (e.value.rule, e.value.where) == ("V12", "bitstream.file")
+
+
+@SYMLINKS
+@pytest.mark.parametrize("fs_in", ["b", "a/sub"])  # a/sub: the .fs must sit directly in the folder, not below it
+def test_npq_and_fs_linked_into_different_folders_is_v12(tmp_path, fs_in):
+    a, b, site = tmp_path / "a", tmp_path / fs_in, tmp_path / "site"
+    for d in (a, b, site):
+        d.mkdir()
+    _write(a)
+    (a / "base.fs").rename(b / "base.fs")
+    (site / "base.npq").symlink_to(a / "base.npq")
+    (site / "base.fs").symlink_to(b / "base.fs")
+    with pytest.raises(NpqError, match="symbolic link") as e:  # even for a bundled design
+        load_npq(site, bundled=True)
     assert e.value.rule == "V12"
+
+
+@SYMLINKS
+def test_fs_that_is_a_symbolic_link_loop_is_v12(tmp_path):
+    p = _write(tmp_path)
+    (tmp_path / "base.fs").unlink()
+    (tmp_path / "base.fs").symlink_to("base.fs")
+    with pytest.raises(NpqError) as e:  # where depends on the Python: 3.11 and 3.12 cannot resolve a loop
+        load_npq(p)
+    assert e.value.rule == "V12"
+
+
+@SYMLINKS
+@pytest.mark.parametrize("linked", ["fs", "npq"])
+def test_links_that_stay_next_to_the_npq_load(tmp_path, linked):
+    folder = tmp_path / "design"
+    folder.mkdir()
+    p = _write(folder)
+    if linked == "fs":  # a link to another file of the same folder
+        (folder / "base.fs").rename(folder / "real.fs")
+        (folder / "base.fs").symlink_to("real.fs")
+    else:  # only the .npq is a link; the .fs is the folder's own file
+        p.rename(tmp_path / "base.npq")
+        p.symlink_to(tmp_path / "base.npq")
+    assert load_npq(p).sha256 is not None
+
+
+@SYMLINKS
+def test_design_laid_out_with_links_like_uv_loads_only_when_bundled(tmp_path):
+    """uv's link-mode=symlink: real folders in site-packages, each file an absolute link into the cache. A user's
+    folder may not do this: its .npq could link to a valid .npq that someone put next to any file of the user's."""
+    cache = tmp_path / "cache" / "design"
+    cache.mkdir(parents=True)
+    _write(cache)
+    site = _link_files(cache, tmp_path / "site" / "design")
+    for p in (site, site / "base.npq"):
+        m = load_npq(p, bundled=True)
+        assert m.sha256 is not None and m.bitstream == (cache / "base.fs").resolve()
+        with pytest.raises(NpqError, match="symbolic link") as e:
+            load_npq(p)
+        assert e.value.rule == "V12"
+
+
+@SYMLINKS
+@pytest.mark.parametrize("name", sorted(p.name for p in DESIGNS.iterdir() if p.is_dir()))
+def test_every_bundled_design_loads_when_installed_with_links(tmp_path, name):
+    site = _link_files(DESIGNS / name, tmp_path / name)
+    m = load_design(site, bundled=True)
+    assert m.sha256 is not None and m.bitstream == (DESIGNS / name / "base.fs").resolve()
+    with pytest.raises(ManifestError, match=r"symbolic link|escapes"):  # the same layout as a user's folder
+        load_design(site)
 
 
 def test_fs_larger_than_max_fs_is_v12_and_up_to_it_is_read(tmp_path, monkeypatch):

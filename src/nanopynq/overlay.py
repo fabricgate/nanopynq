@@ -19,7 +19,7 @@ from nanopynq.errors import (
 from nanopynq.ip import DefaultIP, driver_for
 from nanopynq.npq import SYSINFO, Npq, load_design
 from nanopynq.program import program_sram
-from nanopynq.resolve import bundled_boards, resolve_design
+from nanopynq.resolve import _DESIGNS, bundled_boards, resolve_design
 from nanopynq.transport import Transport
 from nanopynq.transport.jtagbridge import JTAGBridge
 from nanopynq.transport.serialport import find_port
@@ -68,9 +68,9 @@ class Overlay:
         self._cache: dict[str, DefaultIP] = {}
         self._link: JTAGBridge | SerialPort | None = None  # what close() closes: the serial port or the JTAG bridge
         self.design_dir = resolve_design(design, board)
-        self.manifest = load_design(
-            self.design_dir, check_bitstream=download
-        )  # checked before programming; no .fs read if not downloading
+        self.manifest = load_design(  # checked before programming; no .fs read if not downloading
+            self.design_dir, check_bitstream=download, bundled=self.design_dir.parent == _DESIGNS
+        )
         if board is not None and board != self.manifest.board:
             raise ManifestError(f"board {board!r} does not match manifest board {self.manifest.board!r}")
         try:
