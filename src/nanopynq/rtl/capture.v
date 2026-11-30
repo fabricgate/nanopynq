@@ -55,7 +55,7 @@ module capture #(
     reg [23:0] pack = 24'd0;
 
     always @(posedge clk) begin
-        bus_ack <= !rst && bus_stb && !bus_ack;
+        bus_ack <= !rst && bus_stb && hit && !bus_ack;
         mem_q   <= mem[widx_r];
         win_q   <= win_hit;
         case (bus_adr - RBASE)
@@ -87,7 +87,7 @@ module capture #(
                 ovf_w <= 1'b1;
             end else begin
                 case (count[1:0])
-                    2'd0: pack[7:0]   <= wdata;
+                    2'd0: pack        <= {16'd0, wdata};  // a partial last word gets 0 above its bytes
                     2'd1: pack[15:8]  <= wdata;
                     2'd2: pack[23:16] <= wdata;
                     2'd3: mem[count[AW+1:2]] <= {wdata, pack};

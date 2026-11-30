@@ -18,7 +18,7 @@ module sysinfo #(
     reg [31:0] scratch;
 
     always @(posedge clk) begin
-        bus_ack   <= !rst && bus_stb && !bus_ack;
+        bus_ack   <= !rst && bus_stb && hit && !bus_ack;
         bus_dat_r <= !hit ? 32'd0 : bus_adr[1] ? (bus_adr[0] ? DESIGN_ID : scratch)
                                                 : (bus_adr[0] ? 32'h0001_0001 : 32'h4E50_5131);
         if (rst) scratch <= 32'd0;

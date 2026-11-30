@@ -36,4 +36,5 @@ gateware/sim/sim_build_ddr3_top/
 gateware/sim/sim_build_ddr3_test/
 gateware/sim/sim_build_ddr3_phy_read/
 gateware/sim/sim_build_ddr3_ctrl/
+gateware/sim/sim_build_ack/
 .superpowers/

@@ -34,7 +34,7 @@ def test_gowin_ddr3_is_vendored_with_its_licence():
         assert f in notices and (ROOT / "src" / "nanopynq" / "rtl" / "ddr3" / f).is_file()
 
 
-CHANGED = ("ddr3_phy_slow.sv", "ddr3_ctrl.sv")
+CHANGED = ("ddr3_phy_slow.sv", "ddr3_ctrl.sv", "ddr3_phy_2to1.sv")
 
 
 def test_the_changed_ddr3_files_say_so():  # Apache-2.0 4(b): changed files carry a notice

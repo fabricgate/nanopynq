@@ -25,7 +25,7 @@ module regbus_gpio #(
     always @(posedge clk) begin
         in_q0     <= pins_in;
         in_q1     <= in_q0;
-        bus_ack   <= !rst && bus_stb && !bus_ack;
+        bus_ack   <= !rst && bus_stb && hit && !bus_ack;
         bus_dat_r <= !hit ? 32'd0 : IS_INPUT ? {{(32-WIDTH){1'b0}}, in_q1} : {{(32-WIDTH){1'b0}}, out_q};
         if (rst) out_q <= 0;
         else if (!IS_INPUT && hit && bus_stb && bus_we && !bus_ack) out_q <= bus_dat_w[WIDTH-1:0];

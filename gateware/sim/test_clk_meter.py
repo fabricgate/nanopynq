@@ -76,11 +76,12 @@ async def stopped_clock_and_lock_low(dut):
 
 
 @cocotb.test()
-async def outside_its_window_reads_zero(dut):
+async def outside_its_window(dut):
     await setup(dut)
     await ClockCycles(dut.clk, 3 * GATE + 20)
-    assert await bus_read(dut, BASE + 0x10) == 0
-    assert int(dut.hit.value) == 0
+    with pytest.raises(TimeoutError):  # no ack: base_regs' default slave answers there
+        await bus_read(dut, BASE + 0x10)
+    assert int(dut.hit.value) == 0 and int(dut.bus_dat_r.value) == 0
 
 
 @pytest.mark.sim

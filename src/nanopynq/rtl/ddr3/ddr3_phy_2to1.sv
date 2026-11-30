@@ -6,6 +6,10 @@
 // 2:1 DDR3 PHY for the GW2A with ODDR/IDDR: CK = clk (up to 125 MHz), DLL-off mode.
 // With GW5A = 1 for the GW5AST-138C of the Tang Mega 138K.
 //
+// Changed for nanopynq (2026-11-30, from e-karge/gowin-ddr3 84a1a11): lock
+// low also clears w_act, r_act and w_burst_d and puts dq_oen and dqs_oen
+// back to their idle values, as it does the read delay state.
+//
 // nextpnr/apicula only support input and output IO logic on one pin as the
 // ODDR+IDDR pair, so DQ can't use OSER8/IDES8. With 2:1 IO logic the fabric
 // runs at CK, below the 300 MHz the DRAM's DLL needs: DLL-off mode, CL=CWL=6,
@@ -172,7 +176,7 @@ initial w_act = '0;
 reg [8*DQ_W-1:0] w_data [W];
 reg [DQ_W-1:0] w_mask [W];
 always @(posedge clk) begin
-    w_act <= {w_act[W-2:0], phy_wr};
+    w_act <= lock ? {w_act[W-2:0], phy_wr} : '0;
     w_data[0] <= phy_wdata;
     w_mask[0] <= phy_wmask;
     for (int i = 1; i < W; i++) begin
@@ -206,7 +210,7 @@ end
 
 reg dqs_oen;
 initial dqs_oen = 0;
-always @(posedge clk) dqs_oen <= r_act;
+always @(posedge clk) dqs_oen <= lock && r_act;
 
 for (genvar l = 0; l < LANES; l++) begin : g_lane
     if (GW5A) begin : g_dqs_dly5
@@ -326,8 +330,8 @@ initial begin
     dq_oen = 1;
 end
 always @(posedge clk) begin
-    w_burst_d <= {w_burst_d[1:0], w_burst};
-    dq_oen <= !(|w_burst_d);
+    w_burst_d <= lock ? {w_burst_d[1:0], w_burst} : '0;
+    dq_oen <= !lock || !(|w_burst_d);
 end
 
 for (genvar b = 0; b < DQ_W; b++) begin : g_dq
@@ -357,7 +361,9 @@ end
 // RD_BASE + t / NF + j in the history
 always @(posedge clk) begin
     phy_rvalid <= 0;
-    if (phy_rd) begin
+    if (!lock) begin
+        r_act <= 0;
+    end else if (phy_rd) begin
         r_act <= 1;
         r_cnt <= 0;
     end else if (r_act) begin
