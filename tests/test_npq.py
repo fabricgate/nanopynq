@@ -258,7 +258,7 @@ def test_links_that_stay_next_to_the_npq_load(tmp_path, linked):
 
 @SYMLINKS
 def test_design_laid_out_with_links_like_uv_loads(tmp_path):
-    """uv's link-mode=symlink: real folders in site-packages, each file an absolute link into the cache (#53)."""
+    """uv's link-mode=symlink: real folders in site-packages, each file an absolute link into the cache."""
     cache = tmp_path / "cache" / "design"
     cache.mkdir(parents=True)
     _write(cache)
