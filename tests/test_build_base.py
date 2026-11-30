@@ -107,6 +107,17 @@ def test_yosys_reads_keep_the_plain_form_without_sv(tmp_path):
     assert bb.yosys_reads(srcs) == f'read_verilog "{srcs[0].as_posix()}" "{srcs[1].as_posix()}"'
 
 
+# OSS yosys glob-expands read_verilog names, even quoted; its Windows build does not
+@pytest.mark.parametrize("platform, folder", [("linux", "src[[]1]"), ("darwin", "src[[]1]"), ("win32", "src[1]")])
+def test_yosys_reads_escape_glob_characters(tmp_path, monkeypatch, platform, folder):
+    monkeypatch.setattr(sys, "platform", platform)
+    v, sv = tmp_path / "src[1]" / "a.v", tmp_path / "src[1]" / "b.sv"
+    esc = (tmp_path / folder).as_posix()
+    assert bb.yosys_reads([v]) == f'read_verilog "{esc}/a.v"'
+    sv_read = f'read_verilog -defer -sv -I {bb.RTL.as_posix()} "{esc}/b.sv"'
+    assert bb.yosys_reads([sv, v]) == f'{sv_read}; read_verilog "{esc}/a.v"'
+
+
 def test_ddr3_reads_sv_with_the_rtl_incdir():
     reads = bb.yosys_reads(bb.sources("tangmega138kpro", "ddr3"))
     assert f'read_verilog -defer -sv -I {bb.RTL.as_posix()} "{(bb.RTL / "ddr3" / "ddr3_ctrl.sv").as_posix()}"' in reads
