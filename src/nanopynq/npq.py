@@ -463,11 +463,17 @@ def _description(name: str, ip: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _fs_sha256(bit: Path, folder: Path) -> str | None:
-    """sha256 of the .fs, None if there is none. V12 for a symbolic link (the file must be the folder's own) and
-    for a file past MAX_FS, which is hashed piece by piece and never read past MAX_FS + 1 bytes."""
-    if bit.is_symlink() or not bit.resolve().is_relative_to(folder.resolve()):
-        _fail("V12", "bitstream.file", f"{bit.name} is a symbolic link or outside {folder}; copy the file there")
+def _fs_sha256(bit: Path, npq: Path) -> str | None:
+    """sha256 of the .fs, None if there is none. V12 when a symbolic link takes the .fs out of the folder of the .npq:
+    the file it leads to must sit directly in the folder the .npq was found in, or in the folder the .npq's own link
+    leads to (installers such as uv with link-mode=symlink link every file of the package into one folder of their
+    cache). V12 also for a file past MAX_FS, which is hashed piece by piece and never read past MAX_FS + 1 bytes."""
+    try:
+        inside = bit.resolve().parent in (npq.parent.resolve(), npq.resolve().parent)
+    except (OSError, RuntimeError):  # a link loop: RuntimeError before Python 3.13
+        inside = False
+    if not inside:
+        _fail("V12", "bitstream.file", f"{bit.name} is a symbolic link out of {npq.parent}; copy the file there")
     if not bit.is_file():
         return None
     h, n = hashlib.sha256(), 0
@@ -501,7 +507,7 @@ def load_npq(path: Path, check_bitstream: bool = True) -> Npq:
         bit = path.parent / doc["bitstream"]["file"]  # V3 allows no folder separators
         actual = None
         if check_bitstream:
-            actual = _fs_sha256(bit, path.parent)
+            actual = _fs_sha256(bit, path)
         if check_bitstream and actual != doc["bitstream"]["sha256"]:
             _fail("V12", "bitstream.sha256", f"{bit.name}: " + (f"sha256 is {actual}" if actual else "not found"))
     except NpqError as e:

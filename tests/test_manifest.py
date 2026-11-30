@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 
 from nanopynq.errors import ManifestError
@@ -110,3 +112,20 @@ def test_resolve_design(tmp_path):
     assert base.parts[-3:] == ("data", "designs", "tangnano9k-base") and base.parts[-4] == "nanopynq"
     with pytest.raises(ValueError):  # a version is X.Y.Z, and a fabricgate:// design needs a board
         resolve_design("fabricgate://x/y:1", None)
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="symbolic links need privileges on Windows")
+@pytest.mark.parametrize("linked", ["bitstream", "both"])
+def test_bitstream_linked_out_of_the_design_is_refused(tmp_design, linked):
+    design, a, b = (tmp_design / n for n in ("design", "a", "b"))
+    for d in (design, a, b):
+        d.mkdir()
+    (tmp_design / "manifest.yaml").rename(a / "manifest.yaml")
+    (tmp_design / "base.fs").rename(b / "base.fs")
+    if linked == "both":  # links into two different folders, not one tree mirrored as uv does
+        (design / "manifest.yaml").symlink_to(a / "manifest.yaml")
+    else:
+        (a / "manifest.yaml").rename(design / "manifest.yaml")
+    (design / "base.fs").symlink_to(b / "base.fs")
+    with pytest.raises(ManifestError, match="escapes"):
+        load_manifest(design)
