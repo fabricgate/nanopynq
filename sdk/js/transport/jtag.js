@@ -114,7 +114,9 @@ class Mpsse {
       }
     }
     if (out.length < n) throw new Error(`timeout: ${out.length} of ${n} bytes`);
-    return out.slice(0, n);
+    // more than asked for: answers out of step (a late one, or 0xFA "bad command"), as in mpsse.py
+    if (out.length > n) throw new Error(`USB read: ${out.length} bytes for ${n}, answers out of step`);
+    return out;
   }
 
   async _drain() {
