@@ -1,0 +1,23 @@
+{
+  "releases": {
+    "2026-11-15": {
+      "url": "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-15/oss-cad-suite-linux-x64-20261115.tgz",
+      "sha256": null,
+      "note": "sha256 not pinned yet: tools/fetch_oss.py refuses this release until it is filled in from a checked download"
+    },
+    "2026-11-30": {
+      "url": "https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-30/oss-cad-suite-linux-x64-20261130.tgz",
+      "sha256": "854854d1763bfb4bd3bb8af99b6a04c0e9df86cf83f9c66e2616337e6c3130f5"
+    }
+  },
+  "boards": {
+    "tangnano4k": {
+      "release": "2026-11-30",
+      "chipdb": "share/nextpnr/himbaechel/gowin/chipdb-GW1NS-4.bin"
+    },
+    "tangnano20k": {
+      "release": "2026-11-15",
+      "chipdb": "share/nextpnr/himbaechel/gowin/chipdb-GW2A-18C.bin"
+    }
+  }
+}

@@ -57,9 +57,12 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
       # 手元と同じ oss-cad-suite の Icarus(14.0 devel)を使う。ubuntu-latest (24.04) の apt の 12.0 は、
       # e-karge の ddr3_calib.sv の定数関数 pattern() を扱えない(「is not a constant function」)
+      # tools/oss_pins.json の sha256 と照合してから展開する。sha256 を固定した版だけを指定できる。
+      # 出力を変数に受けるのは、eval "$(...)" だとスクリプトの失敗でステップが止まらないため
       - run: |
-          curl -fsSL https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-11-15/oss-cad-suite-linux-x64-20261115.tgz | tar -xz -C "$RUNNER_TEMP"
-          echo "$RUNNER_TEMP/oss-cad-suite/bin" >> "$GITHUB_PATH"
+          out="$(python3 tools/fetch_oss.py --release 2026-11-30 --cache-dir "$RUNNER_TEMP/oss")"
+          eval "$out"
+          echo "$OSS/bin" >> "$GITHUB_PATH"
       - run: iverilog -V | head -1
       - run: uv sync --frozen
       - run: uv run pytest -q -m sim

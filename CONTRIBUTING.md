@@ -36,6 +36,11 @@ request which board you tried it on, or that you could not.
 - The bundled designs (`src/nanopynq/data/designs/`): rebuild them with `tools/build_base.py`, never edit
   `base.fs`, `base.npq` or `build.json` by hand. A rebuild changes the bitstream; say in the pull request on
   which board you tried the new one.
+  - The JTAG boards (Tang Nano 4K and 20K) build with oss-cad-suite. `uv run python tools/fetch_oss.py --board
+    tangnano4k --run --design camera` downloads the release that `tools/oss_pins.json` pins for the board (Linux
+    x64, several hundred MB, once: it is cached in `~/.cache/nanopynq/oss-cad-suite`), checks its sha256 before
+    unpacking it, and runs `tools/build_base.py` with `OSS`, `OVL` and `CHIPDB` set. Without `--run` it prints
+    them. A release with no sha256 in the pin file is refused.
   - Scope of bundled designs: existing bundled designs stay packaged for offline use, and new additions under
     `src/nanopynq/data/designs/` are limited to the `base` design when adding support for a new board.
     New sample or application designs should be contributed to

@@ -24,6 +24,10 @@ Usage: uv run python tools/build_base.py --board tangnano9k|tangnano4k|tangnano2
   sdram (Tang Nano 20K only): sdram_top.v, the onboard SDRAM (window 0x80_0000, self-test 0x3000); SDRAM pins
   are placed by name (tangnano20k.cst unchanged). Packed without -c (NO_COMPRESS) as a precaution: a compressed
   file whose key is 0 is rejected by openFPGALoader v1.2.0's parser (reports/report_sdram20k.md section 4).
+- tools/fetch_oss.py sets OSS, OVL and CHIPDB for the JTAG boards from one oss-cad-suite release (Linux x64), the one
+  tools/oss_pins.json pins for the board, checked against its sha256 before it is unpacked: OVL holds only the
+  suite's own apycula, CHIPDB is the suite's chipdb. `uv run python tools/fetch_oss.py --board tangnano4k --run
+  --design camera` downloads it once (cached outside the repository) and runs this script with them set.
 - ddr3 (Tang Mega 138K Pro only): ddr3_top.v + ddr3.cst, the onboard DDR3 (1 GiB window at 0x4000_0000, self-test
   0x3000) through e-karge's controller and 2to1 PHY (src/nanopynq/rtl/ddr3/, SystemVerilog; CK 50 MHz). It needs
   the GW5A IO block registers, the 138C IDDR (HAS_5A_IDES) and the GW5A IODELAY with dynamic delay, which only the
