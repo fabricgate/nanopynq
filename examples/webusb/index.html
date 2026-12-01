@@ -29,6 +29,9 @@ Windows: checked with Interface 0 on the WinUSB driver (Zadig), as nanopynq uses
 const $ = (id) => document.getElementById(id);
 const log = (s) => { $("log").textContent += s + "\n"; };
 const hex = (v) => "0x" + (v >>> 0).toString(16).padStart(8, "0");
+// A .fs carries no family: the page takes it from the IDCODE in the .fs header, without the version nibble, for
+// the boards it loads (programmer.idcode and family in src/nanopynq/data/boards.yaml). load() checks by family.
+const FAMILY = { 0x0100981b: "gw1n", 0x0100481b: "gw1n", 0x0000081b: "gw2a" }; // 4K, 9K, 20K
 let m = null;
 
 function enable(on) {
@@ -68,9 +71,12 @@ $("load").onclick = () => run(async () => {
   const f = $("fs").files[0];
   if (!f) throw new Error("choose a .fs file first");
   const text = await f.text();
+  const { idcode } = parseFs(text);
+  const family = idcode === null ? undefined : FAMILY[idcode & 0x0fffffff];
+  if (!family) throw new Error(`${f.name} is for IDCODE ${idcode === null ? "(none)" : hex(idcode)}: this page loads Tang Nano 4K, 9K and 20K designs only`);
   const t0 = performance.now();
-  const s = await new GowinSram(m).load(text, (done, all) => { $("prog").value = done / all; });
-  log(`loaded ${f.name} (${text.length} characters) in ${((performance.now() - t0) / 1000).toFixed(2)} s, status 0x${s.toString(16)}`);
+  const s = await new GowinSram(m).load(text, (done, all) => { $("prog").value = done / all; }, family);
+  log(`loaded ${f.name} (${family}, ${text.length} characters) in ${((performance.now() - t0) / 1000).toFixed(2)} s, status 0x${s.toString(16)}`);
 });
 
 $("disconnect").onclick = () => run(async () => {
