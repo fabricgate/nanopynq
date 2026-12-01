@@ -1,13 +1,13 @@
 {
   "design": "tangmega138kpro-base",
   "command": "uv run python tools/build_base.py --board tangmega138kpro --design base --seed 1",
-  "commit": "b0fc750848cc46172e796d082165acbadb235aed",
+  "commit": "c60c46f2e06318cc70b24b121f0f3e179e3dc394",
   "dirty": false,
   "seed": 1,
   "sources": [
     {
       "file": "src/nanopynq/rtl/base_regs.v",
-      "sha256": "f10fc9ec21b064bc2c355f2a9c9f7013a03c406e58521816f65dce5feafcc2d3"
+      "sha256": "f9ea48bcce9d0fb1ef747d993e6737a10ef4ea11d625cb51d2c558bef5a33285"
     },
     {
       "file": "src/nanopynq/rtl/base_soc.v",
@@ -15,11 +15,11 @@
     },
     {
       "file": "src/nanopynq/rtl/regbus_gpio.v",
-      "sha256": "77eecf0be001d3aeb1257788f86c017da75beb814a8ad8e28641c0ea1e0adcf3"
+      "sha256": "4ba180506ebe235dbea07ce6d43b224bbf8c146387539a320d8dd459c9c127ea"
     },
     {
       "file": "src/nanopynq/rtl/sysinfo.v",
-      "sha256": "f0425089b02780cb44bb174b4c4198b7771f3d8953ef43b5783e062bf9fadf59"
+      "sha256": "2b54d5be665a4df14152bc2601b032ab0497869bef8e39b0ee2e8280f838daa2"
     },
     {
       "file": "src/nanopynq/rtl/uart_rx.v",
@@ -51,5 +51,5 @@
   },
   "python": "3.13.14",
   "os": "Linux x86_64",
-  "bitstream_sha256": "6bfbf7a4045831a46bb552027b1c5e7e6a58915e08c4e33569f8eccc969adc3c"
+  "bitstream_sha256": "c48d866a1ebf273545f77d0a9314b25e51b15ad3975bfc3f1028d4e5e2589236"
 }
