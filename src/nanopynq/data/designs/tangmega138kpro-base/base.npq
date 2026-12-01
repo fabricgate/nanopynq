@@ -3,7 +3,7 @@
   "board": "tangmega138kpro",
   "bitstream": {
     "file": "base.fs",
-    "sha256": "6bfbf7a4045831a46bb552027b1c5e7e6a58915e08c4e33569f8eccc969adc3c",
+    "sha256": "c48d866a1ebf273545f77d0a9314b25e51b15ad3975bfc3f1028d4e5e2589236",
     "family": "gw5a"
   },
   "link": {
