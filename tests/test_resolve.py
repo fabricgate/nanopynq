@@ -9,7 +9,7 @@ from nanopynq.resolve import _DESIGNS, bundled_boards, resolve_design
 
 def test_resolve_bundled_camera_design():
     d = resolve_design("camera", "tangnano4k")
-    assert d.name == "tangnano4k-camera" and (d / "manifest.yaml").is_file()
+    assert d.name == "tangnano4k-camera" and (d / "base.npq").is_file()
 
 
 def test_base_still_resolves():
