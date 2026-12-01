@@ -1,0 +1,71 @@
+{
+  "format": "nanopynq-design/2",
+  "board": "tangnano4k",
+  "bitstream": {
+    "file": "base.fs",
+    "sha256": "ce9f3385c82114d9ba04ef54de9b07805e78e60afa38b058a4f5fcdfdac5069c",
+    "family": "gw1n"
+  },
+  "link": {
+    "kind": "jtag",
+    "usb_vid": "0x0403",
+    "usb_pid": "0x6010"
+  },
+  "design_id": "0x79d574b7",
+  "ips": {
+    "sys": {
+      "base": "0x0000",
+      "type": "nanopynq:sysinfo:1.1",
+      "registers": {
+        "id": {
+          "offset": "0x0",
+          "width": 32,
+          "access": "ro"
+        },
+        "version": {
+          "offset": "0x4",
+          "width": 32,
+          "access": "ro"
+        },
+        "scratch": {
+          "offset": "0x8",
+          "width": 32,
+          "access": "rw"
+        },
+        "design_id": {
+          "offset": "0xc",
+          "width": 32,
+          "access": "ro"
+        }
+      }
+    },
+    "leds": {
+      "base": "0x1000",
+      "type": "nanopynq:gpio_out:1.0",
+      "parameters": {
+        "width": 1
+      },
+      "registers": {
+        "data": {
+          "offset": "0x0",
+          "width": 1,
+          "access": "rw"
+        }
+      }
+    },
+    "buttons": {
+      "base": "0x2000",
+      "type": "nanopynq:gpio_in:1.0",
+      "parameters": {
+        "width": 2
+      },
+      "registers": {
+        "data": {
+          "offset": "0x0",
+          "width": 2,
+          "access": "ro"
+        }
+      }
+    }
+  }
+}

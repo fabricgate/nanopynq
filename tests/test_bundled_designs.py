@@ -10,9 +10,12 @@ from nanopynq.resolve import resolve_design
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import build_base
 
-# rebuilt with sysinfo 1.1 and a .npq; the others still need the OSS / OVL / CHIPDB tools to be rebuilt
+# rebuilt with sysinfo 1.1 and a .npq (every bundled design since the 4K ones were rebuilt)
 NPQ = {
     ("tangnano9k", "base"),
+    ("tangnano4k", "base"),
+    ("tangnano4k", "camera"),
+    ("tangnano4k", "camstream"),
     ("tangnano20k", "base"),
     ("tangnano20k", "sdram"),
     ("tangmega138kpro", "base"),
@@ -101,7 +104,7 @@ def test_bundled_camera_manifest_ips():
 def test_bundled_camstream_manifest():
     ips = load_design(resolve_design("camstream", "tangnano4k")).ips
     assert {n: (ip["phys_addr"], ip["type"]) for n, ip in ips.items()} == {
-        "sys": (0x0, "nanopynq:sysinfo:1.0"),
+        "sys": (0x0, "nanopynq:sysinfo:1.1"),
         "leds": (0x1000, "nanopynq:gpio_out:1.0"),
         "buttons": (0x2000, "nanopynq:gpio_in:1.0"),
         "cam_i2c": (0x3000, "nanopynq:i2c_master:1.0"),

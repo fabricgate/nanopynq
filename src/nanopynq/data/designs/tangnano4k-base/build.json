@@ -1,0 +1,47 @@
+{
+  "design": "tangnano4k-base",
+  "command": "uv run python tools/build_base.py --board tangnano4k --design base --seed 1",
+  "commit": "c60c46f2e06318cc70b24b121f0f3e179e3dc394",
+  "dirty": false,
+  "seed": 1,
+  "sources": [
+    {
+      "file": "src/nanopynq/rtl/base_regs.v",
+      "sha256": "f9ea48bcce9d0fb1ef747d993e6737a10ef4ea11d625cb51d2c558bef5a33285"
+    },
+    {
+      "file": "src/nanopynq/rtl/jtag_bridge.v",
+      "sha256": "54cd55150e78e5fcf5b6bb46682c434bb81a9476b541527a0c04019ec93aa682"
+    },
+    {
+      "file": "src/nanopynq/rtl/regbus_gpio.v",
+      "sha256": "4ba180506ebe235dbea07ce6d43b224bbf8c146387539a320d8dd459c9c127ea"
+    },
+    {
+      "file": "src/nanopynq/rtl/sysinfo.v",
+      "sha256": "2b54d5be665a4df14152bc2601b032ab0497869bef8e39b0ee2e8280f838daa2"
+    },
+    {
+      "file": "gateware/boards/tangnano4k/top.v",
+      "sha256": "1e19300922d40129ada95fab23ceea017f8b71ff973a2c3c188e6b25905ffc5a"
+    },
+    {
+      "file": "gateware/boards/tangnano4k/tangnano4k.cst",
+      "sha256": "e7afd968dbe835c81aecfa53302d9165c96f053ec2ba20085bb4599eda412c30"
+    }
+  ],
+  "tools": {
+    "oss_cad_suite": "20261130",
+    "yosys": "Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)",
+    "nextpnr": "\"nextpnr-himbaechel\" -- Next Generation Place and Route (Version nextpnr-0.11.1-134-ge8cf7979)",
+    "ovl_apycula_py_sha256": "2fa7f8f40b3b62d3680180a785217d81c44ac4713eb03d10d257a16381bc8eff",
+    "chipdb": {
+      "file": "chipdb-GW1NS-4.bin",
+      "sha256": "351a5bbe354b55b9a559d5982a809965798e96b218e729804e8ca2991db8f7a9"
+    },
+    "pack": "apycula==0.35 with PYTHONPATH=OVL"
+  },
+  "python": "3.13.14",
+  "os": "Linux x86_64",
+  "bitstream_sha256": "ce9f3385c82114d9ba04ef54de9b07805e78e60afa38b058a4f5fcdfdac5069c"
+}

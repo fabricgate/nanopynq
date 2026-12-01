@@ -1,0 +1,63 @@
+{
+  "design": "tangnano4k-camstream",
+  "command": "uv run python tools/build_base.py --board tangnano4k --design camstream --seed 1",
+  "commit": "c60c46f2e06318cc70b24b121f0f3e179e3dc394",
+  "dirty": false,
+  "seed": 1,
+  "sources": [
+    {
+      "file": "src/nanopynq/rtl/base_regs.v",
+      "sha256": "f9ea48bcce9d0fb1ef747d993e6737a10ef4ea11d625cb51d2c558bef5a33285"
+    },
+    {
+      "file": "src/nanopynq/rtl/dvp_frontend.v",
+      "sha256": "3827760b72d8cc91f722a23dc7ca845009e6bb7feb88c2f035efd34417290f6c"
+    },
+    {
+      "file": "src/nanopynq/rtl/frame_ring.v",
+      "sha256": "62584e3f2ccdf45d149e9276dbec97d4d554dbb2f32d80098d10fe70e0389ade"
+    },
+    {
+      "file": "src/nanopynq/rtl/hyperram_ctrl.v",
+      "sha256": "5ed63c6820d566b82a91425e05ceb2f89209df50d598796ea19e9a21ff8df5cd"
+    },
+    {
+      "file": "src/nanopynq/rtl/i2c_master.v",
+      "sha256": "0ccbcdaabad4c27e4e778fa32f8f7e937f283c3df3183fc15940988162fe3640"
+    },
+    {
+      "file": "src/nanopynq/rtl/jtag_bridge.v",
+      "sha256": "54cd55150e78e5fcf5b6bb46682c434bb81a9476b541527a0c04019ec93aa682"
+    },
+    {
+      "file": "src/nanopynq/rtl/regbus_gpio.v",
+      "sha256": "4ba180506ebe235dbea07ce6d43b224bbf8c146387539a320d8dd459c9c127ea"
+    },
+    {
+      "file": "src/nanopynq/rtl/sysinfo.v",
+      "sha256": "2b54d5be665a4df14152bc2601b032ab0497869bef8e39b0ee2e8280f838daa2"
+    },
+    {
+      "file": "gateware/boards/tangnano4k/camstream_top.v",
+      "sha256": "8270d9bdcafb775d4811af05cdda289f0f4a3a2477b0b378915396cd82ae6d91"
+    },
+    {
+      "file": "gateware/boards/tangnano4k/camstream.cst",
+      "sha256": "a198ef8f1a99df67a2baaaf3301d41d5c7fb4269961bbcea749fab7ed420eb37"
+    }
+  ],
+  "tools": {
+    "oss_cad_suite": "20261130",
+    "yosys": "Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)",
+    "nextpnr": "\"nextpnr-himbaechel\" -- Next Generation Place and Route (Version nextpnr-0.11.1-134-ge8cf7979)",
+    "ovl_apycula_py_sha256": "2fa7f8f40b3b62d3680180a785217d81c44ac4713eb03d10d257a16381bc8eff",
+    "chipdb": {
+      "file": "chipdb-GW1NS-4.bin",
+      "sha256": "351a5bbe354b55b9a559d5982a809965798e96b218e729804e8ca2991db8f7a9"
+    },
+    "pack": "apycula==0.35 with PYTHONPATH=OVL"
+  },
+  "python": "3.13.14",
+  "os": "Linux x86_64",
+  "bitstream_sha256": "c1a9131ac71c4a0c5b9ea31bf79209ae12cf6ec70388bf0cb3ae560783d790f0"
+}

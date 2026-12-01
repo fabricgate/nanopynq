@@ -1,0 +1,59 @@
+{
+  "design": "tangnano4k-camera",
+  "command": "uv run python tools/build_base.py --board tangnano4k --design camera --seed 1",
+  "commit": "c60c46f2e06318cc70b24b121f0f3e179e3dc394",
+  "dirty": false,
+  "seed": 1,
+  "sources": [
+    {
+      "file": "src/nanopynq/rtl/base_regs.v",
+      "sha256": "f9ea48bcce9d0fb1ef747d993e6737a10ef4ea11d625cb51d2c558bef5a33285"
+    },
+    {
+      "file": "src/nanopynq/rtl/capture.v",
+      "sha256": "8b7aa77c6fe094a87defb2bfbe33bfe9b993be81dd8c5e03396e963d338dc7e7"
+    },
+    {
+      "file": "src/nanopynq/rtl/dvp_frontend.v",
+      "sha256": "3827760b72d8cc91f722a23dc7ca845009e6bb7feb88c2f035efd34417290f6c"
+    },
+    {
+      "file": "src/nanopynq/rtl/i2c_master.v",
+      "sha256": "0ccbcdaabad4c27e4e778fa32f8f7e937f283c3df3183fc15940988162fe3640"
+    },
+    {
+      "file": "src/nanopynq/rtl/jtag_bridge.v",
+      "sha256": "54cd55150e78e5fcf5b6bb46682c434bb81a9476b541527a0c04019ec93aa682"
+    },
+    {
+      "file": "src/nanopynq/rtl/regbus_gpio.v",
+      "sha256": "4ba180506ebe235dbea07ce6d43b224bbf8c146387539a320d8dd459c9c127ea"
+    },
+    {
+      "file": "src/nanopynq/rtl/sysinfo.v",
+      "sha256": "2b54d5be665a4df14152bc2601b032ab0497869bef8e39b0ee2e8280f838daa2"
+    },
+    {
+      "file": "gateware/boards/tangnano4k/camera_top.v",
+      "sha256": "c25894dd683ed5c5b53c81cce8c7be2040f872aa7f8d2ef0cbcbe3e16d3b8411"
+    },
+    {
+      "file": "gateware/boards/tangnano4k/camera.cst",
+      "sha256": "efd879daf7660c325bd6069281d6327a21dda642019f9f2718b1740390b54d7e"
+    }
+  ],
+  "tools": {
+    "oss_cad_suite": "20261130",
+    "yosys": "Yosys 0.71+140 (git sha1 0aea618d4, Release, Clang /usr/bin/clang++ 21.1.8)",
+    "nextpnr": "\"nextpnr-himbaechel\" -- Next Generation Place and Route (Version nextpnr-0.11.1-134-ge8cf7979)",
+    "ovl_apycula_py_sha256": "2fa7f8f40b3b62d3680180a785217d81c44ac4713eb03d10d257a16381bc8eff",
+    "chipdb": {
+      "file": "chipdb-GW1NS-4.bin",
+      "sha256": "351a5bbe354b55b9a559d5982a809965798e96b218e729804e8ca2991db8f7a9"
+    },
+    "pack": "apycula==0.35 with PYTHONPATH=OVL"
+  },
+  "python": "3.13.14",
+  "os": "Linux x86_64",
+  "bitstream_sha256": "e5b1f97c7d67185c67a144e274e1c2586ac7cff77ab5d340e8857a90078c126c"
+}
