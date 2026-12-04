@@ -2624,10 +2624,10 @@
    }
   },
   {
-   "name": "format_3",
+   "name": "format_4",
    "source": "v2",
-   "what": "5.9 example: format nanopynq-design/3",
-   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\"}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\"}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
+   "what": "5.9 example: format nanopynq-design/4",
+   "text": "{\"format\": \"nanopynq-design/4\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\"}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\"}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
    "expect": {
     "rule": "V2"
    }
@@ -2909,6 +2909,357 @@
    "text": "{\"format\": \"nanopynq-design/1\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\"}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\"}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
    "expect": {
     "rule": "V3"
+   }
+  },
+  {
+   "name": "v3_fields",
+   "source": "v3",
+   "what": "5.3: nanopynq-design/3 with fields in rw, ro registers; fields are not in the design_id (5.4)",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "design_id": "0xabf78d8c"
+   }
+  },
+  {
+   "name": "v3_no_fields",
+   "source": "v3",
+   "what": "5.2.1: nanopynq-design/3 without any fields is read too",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\"}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\"}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
+   "expect": {
+    "design_id": "0xabf78d8c"
+   }
+  },
+  {
+   "name": "v3_fields_empty",
+   "source": "v3",
+   "what": "5.3: an empty fields object",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\"}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
+   "expect": {
+    "design_id": "0xabf78d8c"
+   }
+  },
+  {
+   "name": "v3_field_full_width",
+   "source": "v3",
+   "what": "5.3: one field over all 32 bits of a register",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"all\": {\"bit_offset\": 0, \"bit_width\": 32}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\"}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
+   "expect": {
+    "design_id": "0xabf78d8c"
+   }
+  },
+  {
+   "name": "v3_wo_register_fields",
+   "source": "v3",
+   "what": "5.3: fields in a wo register, access left out or wo",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0x8115356b\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\"}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\"}, \"ctrl\": {\"offset\": \"0x4\", \"width\": 8, \"access\": \"wo\", \"fields\": {\"go\": {\"bit_offset\": 0, \"bit_width\": 1}, \"mode\": {\"bit_offset\": 4, \"bit_width\": 2, \"access\": \"wo\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
+   "expect": {
+    "design_id": "0x8115356b"
+   }
+  },
+  {
+   "name": "v3_fields_in_v2",
+   "source": "v3",
+   "what": "5.2.1: fields in a nanopynq-design/2 file are an unknown register item",
+   "text": "{\"format\": \"nanopynq-design/2\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_bad_field_name_in_v2",
+   "source": "v3",
+   "what": "5.2.1: in /2, fields is an unknown item; its names are not checked (V6, not V5)",
+   "text": "{\"format\": \"nanopynq-design/2\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\"}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"LED0\": {\"bit_offset\": 0, \"bit_width\": 1}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_fields_in_v1",
+   "source": "v3",
+   "what": "5.2.1: fields in a nanopynq-design/1 file are an unknown register item",
+   "text": "{\"format\": \"nanopynq-design/1\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_family_missing",
+   "source": "v3",
+   "what": "5.2.1: /3 needs bitstream.family as /2 does",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V3"
+   }
+  },
+  {
+   "name": "v3_field_name_upper",
+   "source": "v3",
+   "what": "5.3: field name 'LED0'",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 4, \"access\": \"rw\"}, \"LED0\": {\"bit_offset\": 5, \"bit_width\": 1}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V5"
+   }
+  },
+  {
+   "name": "v3_field_name_doc",
+   "source": "v3",
+   "what": "5.3: field name 'doc'",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 4, \"access\": \"rw\"}, \"doc\": {\"bit_offset\": 5, \"bit_width\": 1}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V5"
+   }
+  },
+  {
+   "name": "v3_field_name_hyphen",
+   "source": "v3",
+   "what": "5.3: field name 'led-0'",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 4, \"access\": \"rw\"}, \"led-0\": {\"bit_offset\": 5, \"bit_width\": 1}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V5"
+   }
+  },
+  {
+   "name": "v3_field_name_digit",
+   "source": "v3",
+   "what": "5.3: field name '0led'",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 4, \"access\": \"rw\"}, \"0led\": {\"bit_offset\": 5, \"bit_width\": 1}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V5"
+   }
+  },
+  {
+   "name": "v3_fields_list",
+   "source": "v3",
+   "what": "5.3: fields must be an object",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": [{\"bit_offset\": 0, \"bit_width\": 1}]}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_field_not_object",
+   "source": "v3",
+   "what": "5.3: a field must be an object",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": 1, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_field_unknown_item",
+   "source": "v3",
+   "what": "5.3: a field's items are closed (reset is not one)",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\", \"reset\": 0}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_field_read_effect",
+   "source": "v3",
+   "what": "5.3: read_effect stays on the register, not on a field",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\", \"read_effect\": true}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_field_bit_offset_missing",
+   "source": "v3",
+   "what": "5.3: bit_offset is required",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_field_bit_width_missing",
+   "source": "v3",
+   "what": "5.3: bit_width is required",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V6"
+   }
+  },
+  {
+   "name": "v3_field_bit_width_null",
+   "source": "v3",
+   "what": "5.3: null is V4, before the field's own rule",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": null, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V4"
+   }
+  },
+  {
+   "name": "v3_field_bit_offset_unsafe",
+   "source": "v3",
+   "what": "5.3: 2^53 is outside the integer range (V4)",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 9007199254740992, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V4"
+   }
+  },
+  {
+   "name": "v3_field_bit_offset_negative",
+   "source": "v3",
+   "what": "5.3: field bit_offset -1",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": -1, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_bit_offset_string",
+   "source": "v3",
+   "what": "5.3: field bit_offset '0x0'",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": \"0x0\", \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_bit_offset_bool",
+   "source": "v3",
+   "what": "5.3: field bit_offset False",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": false, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_bit_width_zero",
+   "source": "v3",
+   "what": "5.3: field bit_width 0",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 0, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_bit_width_bool",
+   "source": "v3",
+   "what": "5.3: field bit_width True",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": true, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_access_bad",
+   "source": "v3",
+   "what": "5.3: field access 'rc'",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\", \"access\": \"rc\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_access_upper",
+   "source": "v3",
+   "what": "5.3: field access 'RW'",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\", \"access\": \"RW\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_doc_not_string",
+   "source": "v3",
+   "what": "5.3: field doc 1",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": 1}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_past_width",
+   "source": "v3",
+   "what": "5.3: bit_offset + bit_width is more than the register width (1 + 6 > 6)",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 6, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_offset_at_width",
+   "source": "v3",
+   "what": "5.3: bit_offset 32 in a 32-bit register",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"big\": {\"bit_offset\": 32, \"bit_width\": 1}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\"}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_rw_in_ro",
+   "source": "v3",
+   "what": "5.3: a ro register has only ro fields",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"rw\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_wo_in_ro",
+   "source": "v3",
+   "what": "5.3: a ro register has only ro fields",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"wo\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_field_ro_in_wo",
+   "source": "v3",
+   "what": "5.3: a wo register has only wo fields",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\"}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\"}, \"ctrl\": {\"offset\": \"0x4\", \"width\": 8, \"access\": \"wo\", \"fields\": {\"go\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\"}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_fields_overlap",
+   "source": "v3",
+   "what": "5.3: the bits of two fields overlap (0..0 and 0..1)",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 0, \"bit_width\": 2, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V9"
+   }
+  },
+  {
+   "name": "v3_fields_overlap_one_bit",
+   "source": "v3",
+   "what": "5.3: the bits of two fields overlap in one bit (0..15 and 15..31)",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 15, \"bit_width\": 17, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V9"
+   }
+  },
+  {
+   "name": "v3_overlap_and_access",
+   "source": "v3",
+   "what": "5.9: an overlap (V9) and a bad access (V8): the lower number",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\", \"access\": \"rc\"}, \"rest\": {\"bit_offset\": 0, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V8"
+   }
+  },
+  {
+   "name": "v3_overlap_and_name",
+   "source": "v3",
+   "what": "5.9: an overlap (V9) and a bad name (V5): the lower number",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 6, \"access\": \"rw\", \"fields\": {\"rest\": {\"bit_offset\": 0, \"bit_width\": 5, \"access\": \"rw\"}, \"Led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V5"
+   }
+  },
+  {
+   "name": "v3_fields_width_changed",
+   "source": "v3",
+   "what": "5.4: a changed register width with fields still changes the design_id",
+   "text": "{\"format\": \"nanopynq-design/3\", \"board\": \"tangnano9k\", \"bitstream\": {\"file\": \"base.fs\", \"sha256\": \"3a2b9bec62534c24e1a676ada5349ce13f7ab4787e9b868e87d9e992830cdc8a\", \"family\": \"gw1n\"}, \"link\": {\"kind\": \"uart\", \"baudrate\": 115200, \"usb_vid\": \"0x0403\", \"usb_pid\": \"0x6010\"}, \"design_id\": \"0xabf78d8c\", \"ips\": {\"sys\": {\"base\": \"0x0000\", \"type\": \"nanopynq:sysinfo:1.1\", \"registers\": {\"id\": {\"offset\": \"0x0\", \"width\": 32, \"access\": \"ro\"}, \"version\": {\"offset\": \"0x4\", \"width\": 32, \"access\": \"ro\"}, \"scratch\": {\"offset\": \"0x8\", \"width\": 32, \"access\": \"rw\", \"fields\": {\"lo\": {\"bit_offset\": 0, \"bit_width\": 16, \"access\": \"ro\"}, \"hi\": {\"bit_offset\": 16, \"bit_width\": 16, \"access\": \"wo\"}}}, \"design_id\": {\"offset\": \"0xc\", \"width\": 32, \"access\": \"ro\"}}}, \"leds\": {\"base\": \"0x1000\", \"type\": \"nanopynq:gpio_out:1.0\", \"parameters\": {\"width\": 6}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 7, \"access\": \"rw\", \"fields\": {\"led0\": {\"bit_offset\": 0, \"bit_width\": 1, \"doc\": \"the first LED\"}, \"rest\": {\"bit_offset\": 1, \"bit_width\": 5, \"access\": \"rw\"}}}}}, \"buttons\": {\"base\": \"0x2000\", \"type\": \"nanopynq:gpio_in:1.0\", \"parameters\": {\"width\": 2}, \"registers\": {\"data\": {\"offset\": \"0x0\", \"width\": 2, \"access\": \"ro\", \"fields\": {\"s1\": {\"bit_offset\": 0, \"bit_width\": 1, \"access\": \"ro\"}, \"s2\": {\"bit_offset\": 1, \"bit_width\": 1}}}}}}}",
+   "expect": {
+    "rule": "V11"
    }
   }
  ],

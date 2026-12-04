@@ -8,8 +8,9 @@
 
 const npq = (() => {
   const FORMAT = "nanopynq-design/2";
+  const FORMAT_FIELDS = "nanopynq-design/3"; // /2 plus registers.<r>.fields
   // /1 has no bitstream.family, link.usb_vid or link.usb_pid: a page cannot load its .fs without a board table
-  const FORMATS = ["nanopynq-design/1", FORMAT];
+  const FORMATS = ["nanopynq-design/1", FORMAT, FORMAT_FIELDS];
   const MAX_BYTES = 1 << 20;
   const MAX_DEPTH = 64; // objects and lists; the top object is 1
   const MAX_SAFE = Number.MAX_SAFE_INTEGER;
@@ -34,7 +35,8 @@ const npq = (() => {
   const CONTROL = /[\x00-\x1f\x7f]/;
 
   const IP_FIELDS = ["base", "addr_range", "type", "parameters", "registers", "streams", "doc"];
-  const REG_FIELDS = ["offset", "width", "access", "read_effect", "doc"];
+  const REG_FIELDS = ["offset", "width", "access", "read_effect", "doc"]; // and "fields" in nanopynq-design/3
+  const FIELD_FIELDS = ["bit_offset", "bit_width", "access", "doc"];
   const SECTIONS = ["parameters", "registers", "streams"];
 
   class NpqError extends Error {
@@ -128,7 +130,7 @@ const npq = (() => {
   function v3(doc) {
     for (const k of ["board", "bitstream", "link", "design_id", "ips"]) if (!has(doc, k)) fail("V3", k, "missing");
     if (!matches(BOARD, doc.board)) fail("V3", "board", `bad board name ${show(doc.board)}`);
-    const v2 = doc.format === FORMAT; // V2 passed: the format is /1 or /2
+    const v2 = doc.format !== "nanopynq-design/1"; // V2 passed: /2 and /3 have the family and the USB IDs
     const bitFields = v2 ? [["family", FAMILY]] : [];
     const usbFields = v2 ? [["usb_vid", USB_ID], ["usb_pid", USB_ID]] : [];
     const names = (extra) => extra.map(([f]) => f);
@@ -175,7 +177,7 @@ const npq = (() => {
     if (n === "doc" || !NAME.test(n)) fail("V5", path, `bad name ${show(n)}`);
   }
 
-  function v5(ips) {
+  function v5(ips, fields) {
     for (const [ipn, ip] of Object.entries(ips)) {
       name(ipn, `ips.${ipn}`);
       for (const sec of SECTIONS) {
@@ -183,12 +185,17 @@ const npq = (() => {
           name(n, `ips.${ipn}.${sec}.${n}`);
           // doc is a stream field, not a name
           if (sec === "streams") for (const [f] of entries(x)) if (f !== "doc") name(f, `ips.${ipn}.streams.${n}.${f}`);
+          // without /3, fields is an unknown item (V6) whatever its names
+          if (sec === "registers" && fields) {
+            for (const [f] of entries(isObj(x) && has(x, "fields") ? x.fields : null)) name(f, `ips.${ipn}.registers.${n}.fields.${f}`);
+          }
         }
       }
     }
   }
 
-  function v6(ips) {
+  function v6(ips, fields) {
+    const regFields = fields ? [...REG_FIELDS, "fields"] : REG_FIELDS;
     for (const [ipn, ip] of Object.entries(ips)) {
       const p = `ips.${ipn}`;
       if (!isObj(ip)) fail("V6", p, "an IP must be an object");
@@ -198,8 +205,15 @@ const npq = (() => {
       for (const [rn, r] of entries(ip.registers)) {
         const rp = `${p}.registers.${rn}`;
         if (!isObj(r)) fail("V6", rp, "a register must be an object");
-        for (const k of Object.keys(r)) if (!REG_FIELDS.includes(k)) fail("V6", `${rp}.${k}`, "unknown field");
+        for (const k of Object.keys(r)) if (!regFields.includes(k)) fail("V6", `${rp}.${k}`, "unknown field");
         for (const k of ["offset", "width", "access"]) if (!has(r, k)) fail("V6", `${rp}.${k}`, "missing");
+        if (has(r, "fields") && !isObj(r.fields)) fail("V6", `${rp}.fields`, "must be an object");
+        for (const [fn, f] of entries(r.fields)) {
+          const fp = `${rp}.fields.${fn}`;
+          if (!isObj(f)) fail("V6", fp, "a field must be an object");
+          for (const k of Object.keys(f)) if (!FIELD_FIELDS.includes(k)) fail("V6", `${fp}.${k}`, "unknown field");
+          for (const k of ["bit_offset", "bit_width"]) if (!has(f, k)) fail("V6", `${fp}.${k}`, "missing");
+        }
       }
     }
   }
@@ -247,6 +261,17 @@ const npq = (() => {
         if (!["ro", "rw", "wo"].includes(r.access)) fail("V8", `${rp}.access`, `must be ro, rw or wo, got ${show(r.access)}`);
         if (has(r, "read_effect") && typeof r.read_effect !== "boolean") fail("V8", `${rp}.read_effect`, "must be a boolean");
         if (has(r, "doc") && typeof r.doc !== "string") fail("V8", `${rp}.doc`, "must be a string");
+        for (const [fn, f] of entries(r.fields)) {
+          const fp = `${rp}.fields.${fn}`;
+          const [o, w] = [f.bit_offset, f.bit_width];
+          if (!isInt(o) || o < 0) fail("V8", `${fp}.bit_offset`, `must be an integer >= 0, got ${show(o)}`);
+          if (!isInt(w) || w < 1) fail("V8", `${fp}.bit_width`, `must be an integer >= 1, got ${show(w)}`);
+          if (o + w > r.width) fail("V8", fp, `bit_offset + bit_width is more than the register width ${r.width}`);
+          const a = has(f, "access") ? f.access : r.access;
+          if (!["ro", "rw", "wo"].includes(a)) fail("V8", `${fp}.access`, `must be ro, rw or wo, got ${show(a)}`);
+          if (r.access !== "rw" && a !== r.access) fail("V8", `${fp}.access`, `must be ${r.access} in a ${r.access} register, got ${show(a)}`);
+          if (has(f, "doc") && typeof f.doc !== "string") fail("V8", `${fp}.doc`, "must be a string");
+        }
       }
       for (const [sn, s] of entries(ip.streams)) {
         const sp = `${p}.streams.${sn}`;
@@ -279,6 +304,12 @@ const npq = (() => {
         const off = hex(r.offset); // by value: "0x4" and "0x04" are the same offset
         if (offsets.has(off)) fail("V9", `ips.${ipn}.registers.${rn}.offset`, "same offset as another register");
         offsets.add(off);
+        const bits = [];
+        for (const [fn, f] of entries(r.fields)) {
+          const [b, e] = [f.bit_offset, f.bit_offset + f.bit_width];
+          for (const [other, ob, oe] of bits) if (b < oe && ob < e) fail("V9", `ips.${ipn}.registers.${rn}.fields.${fn}`, `bits overlap fields.${other}`);
+          bits.push([fn, b, e]);
+        }
       }
     }
   }
@@ -346,7 +377,10 @@ const npq = (() => {
     v2(doc);
     v3(doc);
     v4(doc.ips, "ips");
-    for (const rule of [v5, v6, v7, v8, v9, v10]) rule(doc.ips);
+    const fields = doc.format === FORMAT_FIELDS; // registers may have fields
+    v5(doc.ips, fields);
+    v6(doc.ips, fields);
+    for (const rule of [v7, v8, v9, v10]) rule(doc.ips);
     const got = await designId(doc.ips);
     if (got !== hex(doc.design_id)) fail("V11", "design_id", `the file has ${doc.design_id}, its ips give ${hex8(got)}`);
     return doc;

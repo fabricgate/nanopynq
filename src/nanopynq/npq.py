@@ -15,9 +15,10 @@ from typing import Any, NoReturn
 from nanopynq.errors import ManifestError, NpqError
 from nanopynq.manifest import DEFAULT_ADDR_RANGE, Manifest, load_manifest
 
-FORMAT = "nanopynq-design/2"  # what write_npq writes
+FORMAT = "nanopynq-design/2"  # what write_npq writes when no register has fields
+FORMAT_FIELDS = "nanopynq-design/3"  # /2 plus registers.<r>.fields; write_npq writes it only when a register has them
 # /1 has no bitstream.family, link.usb_vid or link.usb_pid: a host without a board table cannot load its .fs
-FORMATS = ("nanopynq-design/1", FORMAT)
+FORMATS = ("nanopynq-design/1", FORMAT, FORMAT_FIELDS)
 MAX_BYTES = 1 << 20
 # a .fs is read no further than this; the largest bundled one (tangmega138kpro-ddr3) is about 35 MB
 MAX_FS = 256 << 20
@@ -42,7 +43,8 @@ SYSINFO = re.compile(r"nanopynq:sysinfo:" + VERSION)
 BAD_CHAR = re.compile(r"[\x00-\x1f\x7f\ud800-\udfff]")  # control characters and unpaired surrogates
 
 IP_FIELDS = ("base", "addr_range", "type", "parameters", "registers", "streams", "doc")
-REG_FIELDS = ("offset", "width", "access", "read_effect", "doc")
+REG_FIELDS = ("offset", "width", "access", "read_effect", "doc")  # and "fields" in nanopynq-design/3
+FIELD_FIELDS = ("bit_offset", "bit_width", "access", "doc")
 SECTIONS = ("parameters", "registers", "streams")
 
 
@@ -151,7 +153,7 @@ def _v3(doc: dict[str, Any]) -> None:
             _fail("V3", k, "missing")
     if not _matches(BOARD, doc["board"]):
         _fail("V3", "board", f"bad board name {doc['board']!r}")
-    v2 = doc["format"] == FORMAT  # V2 passed: the format is /1 or /2
+    v2 = doc["format"] != "nanopynq-design/1"  # V2 passed: /2 and /3 have the family and the USB IDs
     more = (("family", FAMILY),), (("usb_vid", USB_ID), ("usb_pid", USB_ID))
     bit_fields, usb_fields = more if v2 else ((), ())
     for k, fields in (
@@ -228,7 +230,7 @@ def _name(n: Any, where: str) -> None:
         _fail("V5", where, f"bad name {n!r}")
 
 
-def _v5(ips: dict[str, Any]) -> None:
+def _v5(ips: dict[str, Any], fields: bool) -> None:
     for ipn, ip in ips.items():
         _name(ipn, f"ips.{ipn}")
         for sec in SECTIONS:
@@ -238,9 +240,13 @@ def _v5(ips: dict[str, Any]) -> None:
                     for f, _ in _items(x):
                         if f != "doc":  # doc is a stream field, not a name
                             _name(f, f"ips.{ipn}.streams.{n}.{f}")
+                elif sec == "registers" and fields:  # without /3, fields is an unknown item (V6) whatever its names
+                    for f, _ in _items(x.get("fields") if type(x) is dict else None):
+                        _name(f, f"ips.{ipn}.registers.{n}.fields.{f}")
 
 
-def _v6(ips: dict[str, Any]) -> None:
+def _v6(ips: dict[str, Any], fields: bool) -> None:
+    reg_fields = (*REG_FIELDS, "fields") if fields else REG_FIELDS
     for ipn, ip in ips.items():
         p = f"ips.{ipn}"
         if type(ip) is not dict:
@@ -259,11 +265,23 @@ def _v6(ips: dict[str, Any]) -> None:
             if type(r) is not dict:
                 _fail("V6", rp, "a register must be an object")
             for k in r:
-                if k not in REG_FIELDS:
+                if k not in reg_fields:
                     _fail("V6", f"{rp}.{k}", "unknown field")
             for k in ("offset", "width", "access"):
                 if k not in r:
                     _fail("V6", f"{rp}.{k}", "missing")
+            if "fields" in r and type(r["fields"]) is not dict:
+                _fail("V6", f"{rp}.fields", "must be an object")
+            for fn, f in r.get("fields", {}).items():
+                fp = f"{rp}.fields.{fn}"
+                if type(f) is not dict:
+                    _fail("V6", fp, "a field must be an object")
+                for k in f:
+                    if k not in FIELD_FIELDS:
+                        _fail("V6", f"{fp}.{k}", "unknown field")
+                for k in ("bit_offset", "bit_width"):
+                    if k not in f:
+                        _fail("V6", f"{fp}.{k}", "missing")
 
 
 def _hex(v: Any, where: str) -> int:
@@ -319,6 +337,22 @@ def _v8(ips: dict[str, Any]) -> None:
                 _fail("V8", f"{rp}.read_effect", "must be a boolean")
             if "doc" in r and type(r["doc"]) is not str:
                 _fail("V8", f"{rp}.doc", "must be a string")
+            for fn, f in r.get("fields", {}).items():
+                fp = f"{rp}.fields.{fn}"
+                o, w = f["bit_offset"], f["bit_width"]
+                if not _is_int(o) or o < 0:
+                    _fail("V8", f"{fp}.bit_offset", f"must be an integer >= 0, got {o!r}")
+                if not _is_int(w) or w < 1:
+                    _fail("V8", f"{fp}.bit_width", f"must be an integer >= 1, got {w!r}")
+                if o + w > r["width"]:
+                    _fail("V8", fp, f"bit_offset + bit_width is more than the register width {r['width']}")
+                a = f.get("access", r["access"])
+                if type(a) is not str or a not in ("ro", "rw", "wo"):
+                    _fail("V8", f"{fp}.access", f"must be ro, rw or wo, got {a!r}")
+                if r["access"] != "rw" and a != r["access"]:
+                    _fail("V8", f"{fp}.access", f"must be {r['access']} in a {r['access']} register, got {a!r}")
+                if "doc" in f and type(f["doc"]) is not str:
+                    _fail("V8", f"{fp}.doc", "must be a string")
         for sn, s in ip.get("streams", {}).items():
             sp = f"{p}.streams.{sn}"
             if type(s) is not dict:
@@ -354,6 +388,13 @@ def _v9(ips: dict[str, Any]) -> None:
             if off in offsets:
                 _fail("V9", f"ips.{ipn}.registers.{rn}.offset", "same offset as another register")
             offsets.add(off)
+            bits: list[tuple[str, int, int]] = []
+            for fn, f in r.get("fields", {}).items():
+                b, e = f["bit_offset"], f["bit_offset"] + f["bit_width"]
+                for other, ob, oe in bits:
+                    if b < oe and ob < e:
+                        _fail("V9", f"ips.{ipn}.registers.{rn}.fields.{fn}", f"bits overlap fields.{other}")
+                bits.append((fn, b, e))
 
 
 def _v10(ips: dict[str, Any]) -> None:
@@ -377,9 +418,12 @@ def _v10(ips: dict[str, Any]) -> None:
             _fail("V10", f"ips.sys.registers.{rn}.read_effect", "must not be true")
 
 
-def _check_ips(ips: dict[str, Any]) -> None:
+def _check_ips(ips: dict[str, Any], fields: bool) -> None:
+    """V4-V10; `fields`: registers may have fields (nanopynq-design/3)."""
     _v4(ips, "ips")
-    for rule in (_v5, _v6, _v7, _v8, _v9, _v10):
+    _v5(ips, fields)
+    _v6(ips, fields)
+    for rule in (_v7, _v8, _v9, _v10):
         rule(ips)
 
 
@@ -415,12 +459,13 @@ def _compute_id(ips: dict[str, Any]) -> int:
 
 
 def design_id(ips: dict[str, Any]) -> int:
-    """The design_id of `ips` as written in a .npq (hex strings for addresses). Checks V4-V10 first (spec 5.4 step 0);
-    raises ManifestError when the value is reserved (step 5: change the ips, e.g. add a parameter)."""
+    """The design_id of `ips` as written in a .npq (hex strings for addresses). Checks V4-V10 first (spec 5.4 step 0),
+    with registers allowed to have fields, which the value does not cover; raises ManifestError when the value is
+    reserved (step 5: change the ips, e.g. add a parameter)."""
     _v3_ips(ips)
     if _depth(ips, 2) > MAX_DEPTH:  # as in a file (ips sits at depth 2); also ends cycles before a RecursionError
         _fail("V1", "ips", f"nested deeper than {MAX_DEPTH}")
-    _check_ips(ips)
+    _check_ips(ips, fields=True)
     did = _compute_id(ips)
     if f"0x{did:08x}" in RESERVED_IDS:
         raise ManifestError(f"the ips give the reserved design_id 0x{did:08x}; change the ips (spec 5.4 step 5)")
@@ -433,7 +478,7 @@ def design_id(ips: dict[str, Any]) -> int:
 def _check(doc: dict[str, Any]) -> None:
     _v2(doc)
     _v3(doc)
-    _check_ips(doc["ips"])
+    _check_ips(doc["ips"], doc["format"] == FORMAT_FIELDS)
 
 
 def parse_npq(data: bytes) -> dict[str, Any]:
@@ -446,8 +491,18 @@ def parse_npq(data: bytes) -> dict[str, Any]:
     return doc
 
 
+def _only(d: dict[str, Any], *keys: str) -> dict[str, Any]:
+    return {k: d[k] for k in keys if k in d}
+
+
+def _field(f: dict[str, Any], reg_access: str) -> dict[str, Any]:
+    out = {"bit_offset": f["bit_offset"], "bit_width": f["bit_width"], "access": f.get("access", reg_access)}
+    return out | _only(f, "doc")
+
+
 def _description(name: str, ip: dict[str, Any]) -> dict[str, Any]:
-    """The DefaultIP description, as nanopynq.manifest builds it; read_effect only when true, docs dropped."""
+    """The DefaultIP description, as nanopynq.manifest builds it; read_effect only when true, doc and fields only when
+    the file has them, a field's access filled in from its register."""
     return {
         "name": name,
         "type": ip["type"],
@@ -457,10 +512,12 @@ def _description(name: str, ip: dict[str, Any]) -> dict[str, Any]:
         "registers": {
             rn: {"offset": int(r["offset"], 16), "width": r["width"], "access": r["access"]}
             | ({"read_effect": True} if r.get("read_effect") else {})
+            | _only(r, "doc")
+            | ({"fields": {fn: _field(f, r["access"]) for fn, f in r["fields"].items()}} if "fields" in r else {})
             for rn, r in ip.get("registers", {}).items()
         },
-        "streams": {sn: {f: v for f, v in s.items() if f != "doc"} for sn, s in ip.get("streams", {}).items()},
-    }
+        "streams": {sn: dict(s) for sn, s in ip.get("streams", {}).items()},
+    } | _only(ip, "doc")
 
 
 def _fs_sha256(bit: Path, npq: Path, bundled: bool) -> str | None:
@@ -543,15 +600,18 @@ def write_npq(bitstream: Path, board: str, family: str, link: dict[str, Any], ip
     """Spec 5.6 step 5: write `<stem>.npq` next to the built .fs and return its path. `family` and `link` are the
     board's, as nanopynq.boards.npq_family and npq_link give them.
 
-    The output is JSON with a 2-space indent, LF and a final newline, UTF-8 without escapes; the top-level keys are in
-    the order of spec 5.6, and `ips` keeps the caller's order, so the same arguments always give the same bytes. The
-    bytes are checked with parse_npq before anything is written."""
+    The format is nanopynq-design/3 when a register has fields, else /2 (spec 5.2.1). The output is JSON with a 2-space
+    indent, LF and a final newline, UTF-8 without escapes; the top-level keys are in the order of spec 5.6, and `ips`
+    keeps the caller's order, so the same arguments always give the same bytes. The bytes are checked with parse_npq
+    before anything is written."""
     bitstream = Path(bitstream)
     out = bitstream.with_suffix(".npq")
     if out == bitstream:
         raise ManifestError(f"{bitstream}: the bitstream already has the .npq suffix; writing would overwrite it")
+    did = design_id(ips)  # V4-V10 first, so the line below walks well-formed ips
+    fields = any("fields" in r for ip in ips.values() for r in ip.get("registers", {}).values())
     doc = {
-        "format": FORMAT,
+        "format": FORMAT_FIELDS if fields else FORMAT,
         "board": board,
         "bitstream": {
             "file": bitstream.name,
@@ -559,7 +619,7 @@ def write_npq(bitstream: Path, board: str, family: str, link: dict[str, Any], ip
             "family": family,
         },
         "link": link,
-        "design_id": f"0x{design_id(ips):08x}",
+        "design_id": f"0x{did:08x}",
         "ips": ips,
     }
     _check(doc)  # V2-V10 on the value first, so json.dumps and encode get only what a .npq can hold

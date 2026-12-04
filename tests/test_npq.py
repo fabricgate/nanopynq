@@ -159,6 +159,42 @@ def test_read_effect_kept_only_when_true(tmp_path):
     assert "read_effect" not in regs["buttons"]["registers"]["data"]
 
 
+def test_doc_and_fields_kept_only_when_present(tmp_path):
+    ips = copy.deepcopy(CAMSTREAM["ips"])
+    ips["leds"]["doc"] = "the LED"
+    ips["cam_ring"]["streams"]["video"]["doc"] = "frames from the ring"
+    data = ips["leds"]["registers"]["data"]
+    data["doc"] = "one bit per LED"
+    data["fields"] = {"led0": {"bit_offset": 0, "bit_width": 1, "doc": "the first"}}
+    ips["sys"]["registers"]["scratch"]["fields"] = {"lo": {"bit_offset": 0, "bit_width": 16, "access": "wo"}}
+    ips["cam_i2c"]["registers"]["cmd"]["fields"] = {"go": {"bit_offset": 15, "bit_width": 1}}
+    got = load_npq(_write(tmp_path, ips, board="tangnano4k", link=JTAG)).ips
+    assert got["leds"]["doc"] == "the LED" and got["cam_ring"]["streams"]["video"]["doc"] == "frames from the ring"
+    assert got["leds"]["registers"]["data"] == {
+        "offset": 0,
+        "width": 1,
+        "access": "rw",
+        "doc": "one bit per LED",
+        "fields": {"led0": {"bit_offset": 0, "bit_width": 1, "access": "rw", "doc": "the first"}},  # access filled in
+    }
+    assert got["sys"]["registers"]["scratch"]["fields"] == {"lo": {"bit_offset": 0, "bit_width": 16, "access": "wo"}}
+    assert got["cam_i2c"]["registers"]["cmd"]["fields"] == {"go": {"bit_offset": 15, "bit_width": 1, "access": "wo"}}
+    assert "doc" not in got["sys"] and set(got["sys"]["registers"]["id"]) == {"offset", "width", "access"}
+
+
+def test_write_is_format_3_only_when_a_register_has_fields(tmp_path):
+    ips = copy.deepcopy(IPS)
+    ips["buttons"]["registers"]["data"]["fields"] = {}  # the item alone is unknown to a /2 reader (V6)
+    doc = json.loads(_write(tmp_path, ips).read_bytes())
+    assert doc["format"] == "nanopynq-design/3"
+    assert doc["design_id"] == f"0x{design_id(IPS):08x}"  # fields are not in the design_id (spec 5.4)
+    assert json.loads(_write(tmp_path).read_bytes())["format"] == "nanopynq-design/2"
+    doc["format"] = "nanopynq-design/2"
+    with pytest.raises(NpqError) as e:
+        parse_npq(json.dumps(doc).encode())
+    assert (e.value.rule, e.value.where) == ("V6", "ips.buttons.registers.data.fields")
+
+
 @pytest.mark.parametrize("names", [[], ["a.npq", "b.npq"]])
 def test_folder_needs_exactly_one_npq(tmp_path, names):
     for n in names:

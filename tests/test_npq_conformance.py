@@ -4,7 +4,8 @@ tests/data/npq_vectors.json is the input file of experiment A6 (issue #24), copi
 experiments/a6_conformance/vectors.json at commit d538695. Its expectations were written by hand from the spec, so it
 is kept as the reference and is not regenerated here; change it only together with the spec (#24). The cases with
 source "v2" came with nanopynq-design/2 (bitstream.family, link.usb_vid, link.usb_pid), which also turned the old
-"format_2" case from V2 into V3.
+"format_2" case from V2 into V3. The cases with source "v3" came with nanopynq-design/3 (registers.<r>.fields), which
+moved the old "format_3" case to "format_4".
 Each case holds the file contents ("text" as UTF-8, or "base64"; "pad_to" N: spaces appended up to N bytes) and
 "expect": {"design_id": "0x..."} (accepted) or {"rule": "Vn"} (rejected). The place is not compared (spec 5.9).
 """
@@ -40,8 +41,8 @@ def _result(data: bytes) -> dict:
 
 def test_vectors_file():
     expects = [c["expect"] for c in VECTORS["cases"]]
-    assert len(expects) == 318 and VECTORS["undecided"] == []
-    assert sum("design_id" in e for e in expects) == 78
+    assert len(expects) == 357 and VECTORS["undecided"] == []
+    assert sum("design_id" in e for e in expects) == 83
     assert {e["rule"] for e in expects if "rule" in e} == {f"V{i}" for i in range(1, 12)}
 
 
@@ -90,6 +91,7 @@ POOL = [
     "nanopynq:x:01.1",
     "nanopynq-design/1",
     "nanopynq-design/2",
+    "nanopynq-design/3",
     "gw1n",
     "0x0403",
     "a" * 256,
@@ -100,6 +102,8 @@ POOL = [
     {},
     {"offset": "0x10", "width": 32, "access": "ro"},
     {"dir": "read", "mtu": 1},
+    {"bit_offset": 0, "bit_width": 1},
+    {"f": {"bit_offset": 31, "bit_width": 1, "access": "wo"}},
 ]
 NAMES = [
     "LEDs",
@@ -131,6 +135,9 @@ NAMES = [
     "usb_vid",
     "usb_pid",
     "name",
+    "fields",
+    "bit_offset",
+    "bit_width",
     "__proto__",
 ]
 TOKENS = ["6.0", "-0.0", "1E2", "NaN", "10000000000000000", "9999999999999999", "null", '"x"']
