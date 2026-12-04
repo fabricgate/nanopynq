@@ -13,8 +13,29 @@ the Python package.
 | `transport/webserial.js` | A Web Serial port as `uartbone.js` needs it, and with pyserial's read (`readAtMost`) as nanopynq's Python needs it in the browser (global `SerialLink`; the Pyodide page in `examples/pyodide` uses it) | `src/nanopynq/transport/serialport.py` |
 | `transport/jtag.js` | JTAG over the onboard debugger with WebUSB, the JTAG bridge and SRAM loading | `src/nanopynq/transport/mpsse.py`, `jtagbridge.py`, `src/nanopynq/gowin.py` |
 
-Only `transport/webserial.js` (Web Serial) and `transport/jtag.js` (WebUSB) use a browser API. The rest runs
-anywhere JavaScript does, so a desktop or Node front end replaces only those two.
+Only `transport/webserial.js` (a Web Serial port) and `transport/jtag.js` (a WebUSB device) touch a browser API, and
+neither calls `navigator.serial` or `navigator.usb`: the page chooses the port or the device and hands it over. The
+rest runs anywhere JavaScript does. A front end without Web Serial replaces `webserial.js`; one without WebUSB keeps
+`jtag.js` and hands it an object shaped like a WebUSB `USBDevice` (below).
+
+## The USB device `jtag.js` takes
+
+`Mpsse.open(usb)` takes the WebUSB `USBDevice` the page chose (`navigator.usb.requestDevice`, filtered with
+`npqConnect.usbIds(doc)`), or any object with the members below. Choosing the device, asking for permission,
+following connect and disconnect events and telling the user about drivers stay the page's job. Everything past the
+device is in `jtag.js`: the FT2232-compatible debugger's vendor requests, the two status bytes in each packet, the
+MPSSE commands, the JTAG bridge and the SRAM loading. `tests/test_webusb_js.py` checks it against the Python side.
+
+| Member | What `jtag.js` does with it | What it expects back |
+|---|---|---|
+| `open()` | opens the device in `Mpsse.open` | a promise |
+| `configuration` | `null` until one is selected; then `configuration.interfaces[0].alternate.endpoints` gives the IN endpoint's `packetSize` (64 on the BL702, 512 on the BL616) | as in WebUSB |
+| `selectConfiguration(1)` | called when `configuration` is `null` | a promise |
+| `claimInterface(0)`, `releaseInterface(0)` | in `Mpsse.open` and `close` | promises |
+| `controlTransferOut(setup)` | vendor requests to interface A (`requestType: "vendor"`, `recipient: "device"`, `index: 1`): reset, purge, latency timer, MPSSE mode | a promise; the result is not read |
+| `transferOut(2, data)` | MPSSE commands to endpoint 0x02 | `{ status, bytesWritten }`; anything but `status: "ok"` with every byte written is an error |
+| `transferIn(1, length)` | answers from endpoint 0x81 | `{ status, data }` with `data` a `DataView`; anything but `status: "ok"` with `data` is an error. It may never settle: `jtag.js` puts its own timeout on it |
+| `close()` | in `close`, and to clean up when `Mpsse.open` fails | a promise |
 
 ## No board table
 
