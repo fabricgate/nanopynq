@@ -91,8 +91,8 @@ def check_jtag(board: BoardInfo, open_jtag: Callable[[int, int], Jtag] = _open_j
 def check_zadig() -> tuple[bool, str]:
     return True, (
         "nanopynq uses FTDI's driver (D2XX) when 'Interface 0' of the board is not on WinUSB, so Zadig "
-        "is optional; it is needed for the WebUSB page and for openFPGALoader (Zadig: replace the driver "
-        "of only 'Interface 0' with WinUSB, leave Interface 1, the UART, alone)"
+        "is optional; it is needed for programming the board from a browser (WebUSB) and for openFPGALoader "
+        "(Zadig: replace the driver of only 'Interface 0' with WinUSB, leave Interface 1, the UART, alone)"
     )
 
 
