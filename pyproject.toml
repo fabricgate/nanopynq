@@ -24,6 +24,8 @@ nanopynq = "nanopynq.__main__:main"
 build = ["yowasp-yosys==0.70.0.0.post1259", "yowasp-nextpnr-himbaechel-gowin==0.11.1.0.post826"]
 # Overlay("fabricgate://..."): needs fabricgate 0.7 or later, the first release that reads designs carrying a .npq.
 fabricgate = ["fabricgate>=0.7"]
+# nanopynq.ui: the Jupyter panel (spec 5.3's host rules for registers and fields).
+ui = ["ipywidgets>=8"]
 
 [dependency-groups]
 dev = [
@@ -35,6 +37,8 @@ dev = [
     "types-pyserial>=3.5.0.20261122",
     "types-pyyaml>=6.0.12.20261122",
 ]
+# Not a default group: CI syncs it with the ui extra to run the panel in a real kernel (tests/test_ui_kernel.py).
+ui-test = ["ipykernel>=6", "nbclient>=0.10"]
 
 [tool.ruff]
 target-version = "py311"
@@ -66,8 +70,8 @@ strict = true
 warn_unused_configs = true
 
 [[tool.mypy.overrides]]
-# pyusb and libusb-package ship no type information; fabricgate is the optional extra (not installed by default).
-module = ["usb", "usb.*", "libusb_package", "fabricgate.*"]
+# pyusb, libusb-package and ipywidgets ship no type information; fabricgate and ipywidgets (ui) are optional extras.
+module = ["usb", "usb.*", "libusb_package", "fabricgate.*", "ipywidgets"]
 ignore_missing_imports = true
 
 [build-system]
