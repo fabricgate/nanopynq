@@ -161,6 +161,15 @@ def test_explicit_transport_skips_port(tmp_design):
     assert t.regs[0x1000] == 2
 
 
+def test_a_package_without_bundled_designs_opens_a_design_folder(tmp_design, tmp_path, monkeypatch):
+    """A trimmed install (the browser notebook's package leaves data/designs out) has no bundled boards."""
+    from tests.fakes import FakeTransport
+
+    monkeypatch.setattr("nanopynq.resolve._DESIGNS", tmp_path / "no-designs")
+    ol = Overlay(tmp_design, download=False, transport=FakeTransport({0: 0x4E505131}), open_port=pytest.fail)
+    assert "leds" in ol.ip_dict
+
+
 def test_getattr_dispatch_cache_and_dir(tmp_design):
     ol = Overlay(tmp_design, download=False, port="X", open_port=lambda p, b: FakeUARTBoneDevice({0: 0x4E505131}))
     assert isinstance(ol.leds, GPIOOut) and ol.leds is ol.leds
