@@ -1,20 +1,39 @@
 # nanopynq JavaScript
 
-The JavaScript that reads `.npq` files and talks to a board, for front ends that do not run Python: the web pages in
-`examples/`, and other programs that want the same checks (a registry's board page, a desktop app). It is not part of
-the Python package.
+The JavaScript that reads `.npq` files and talks to a board, for front ends that do not run Python and want the same
+checks (a registry's board page, a desktop app). It is not part of the Python package.
 
 | File | What it is | Mirrors |
 |---|---|---|
 | `npq.js` | Reads a `.npq`: the checks V1-V11 and the design_id (global `npq`) | `src/nanopynq/npq.py` |
 | `connect.js` | The serial settings from a file, and the check that the board runs its design (global `npqConnect`) | the sysinfo check in `src/nanopynq/overlay.py` |
-| `controls.js` | The controls a design offers (toggles, lamps, register tables) and parsing a typed value (global `npqControls`) | (UI only; no Python counterpart) |
 | `transport/uartbone.js` | LiteX UARTBone client over any port with `write`, `readExactly` and `resetInput` (global `UARTBone`) | `src/nanopynq/transport/uartbone.py` |
-| `transport/webserial.js` | A Web Serial port as `uartbone.js` needs it, and with pyserial's read (`readAtMost`) as nanopynq's Python needs it in the browser (global `SerialLink`; the Pyodide page in `examples/pyodide` uses it) | `src/nanopynq/transport/serialport.py` |
 | `transport/jtag.js` | JTAG over the onboard debugger with WebUSB, the JTAG bridge and SRAM loading | `src/nanopynq/transport/mpsse.py`, `jtagbridge.py`, `src/nanopynq/gowin.py` |
 
-Only `transport/webserial.js` (Web Serial) and `transport/jtag.js` (WebUSB) use a browser API. The rest runs
-anywhere JavaScript does, so a desktop or Node front end replaces only those two.
+Only `transport/jtag.js` (a WebUSB device) touches a browser API, and it does not call `navigator.usb`: the page
+chooses the device and hands it over. The rest runs anywhere JavaScript does. Drawing controls from a `.npq` and
+handling a Web Serial port are the front end's own: it gives `uartbone.js` its port in the shape above (with
+`sendBreak(ms)` as well, `npqConnect.checkBoard` wakes a silent UART with one break at connect time). A front end
+without WebUSB keeps `jtag.js` and hands it an object shaped like a WebUSB `USBDevice` (below).
+
+## The USB device `jtag.js` takes
+
+`Mpsse.open(usb)` takes the WebUSB `USBDevice` the page chose (`navigator.usb.requestDevice`, filtered with
+`npqConnect.usbIds(doc)`), or any object with the members below. Choosing the device, asking for permission,
+following connect and disconnect events and telling the user about drivers stay the page's job. Everything past the
+device is in `jtag.js`: the FT2232-compatible debugger's vendor requests, the two status bytes in each packet, the
+MPSSE commands, the JTAG bridge and the SRAM loading. `tests/test_webusb_js.py` checks it against the Python side.
+
+| Member | What `jtag.js` does with it | What it expects back |
+|---|---|---|
+| `open()` | opens the device in `Mpsse.open` | a promise |
+| `configuration` | `null` until one is selected; then `configuration.interfaces[0].alternate.endpoints` gives the IN endpoint's `packetSize` (64 on the BL702, 512 on the BL616) | as in WebUSB |
+| `selectConfiguration(1)` | called when `configuration` is `null` | a promise |
+| `claimInterface(0)`, `releaseInterface(0)` | in `Mpsse.open` and `close` | promises |
+| `controlTransferOut(setup)` | vendor requests to interface A (`requestType: "vendor"`, `recipient: "device"`, `index: 1`): reset, purge, latency timer, MPSSE mode | a promise; the result is not read |
+| `transferOut(2, data)` | MPSSE commands to endpoint 0x02 | `{ status, bytesWritten }`; anything but `status: "ok"` with every byte written is an error |
+| `transferIn(1, length)` | answers from endpoint 0x81 | `{ status, data }` with `data` a `DataView`; anything but `status: "ok"` with `data` is an error. It may never settle: `jtag.js` puts its own timeout on it |
+| `close()` | in `close`, and to clean up when `Mpsse.open` fails | a promise |
 
 ## No board table
 

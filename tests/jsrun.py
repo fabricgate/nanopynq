@@ -1,4 +1,4 @@
-"""Running the browser code (sdk/js, the page in examples/webserial): in Node, and in headless Chrome.
+"""Running the browser code (sdk/js): in Node, and in headless Chrome.
 Each skips the test when missing."""
 
 import html
@@ -12,7 +12,6 @@ import pytest
 
 ROOT = Path(__file__).parents[1]
 SDK = ROOT / "sdk" / "js"
-WEB = ROOT / "examples" / "webserial"
 CHROMES = ("google-chrome", "google-chrome-stable", "chromium", "chromium-browser")
 # Windows installs Chrome off PATH
 WIN_CHROMES = [

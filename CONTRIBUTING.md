@@ -45,7 +45,7 @@ request which board you tried it on, or that you could not.
     `src/nanopynq/data/designs/` are limited to the `base` design when adding support for a new board.
     New sample or application designs should be contributed to
     [fabricgate/fabricgate-examples](https://github.com/fabricgate/fabricgate-examples) instead, while
-    `examples/` in this repository stays focused on minimal SDK tutorials and browser demos.
+    `examples/` in this repository stays focused on minimal SDK tutorials.
 
 `.editorconfig` and the pre-commit hooks leave these files alone.
 

@@ -46,8 +46,8 @@ No driver change is needed when Windows' FTDI driver is on the board (it was on 
 on; a PC without it is untested): nanopynq then talks to the debugger's JTAG through FTDI's D2XX library
 (`ftd2xx.dll`, installed with that driver; nanopynq does not ship it). This is checked on the Tang Nano 9K
 and 20K; the 4K is not checked yet. After Zadig (the driver of only "Interface 0" replaced with WinUSB,
-Interface 1, the UART, left alone) nanopynq opens the board with libusb instead; Zadig is needed for the
-WebUSB page (`examples/webusb`) and for openFPGALoader.
+Interface 1, the UART, left alone) nanopynq opens the board with libusb instead; Zadig is needed for
+openFPGALoader and for programming the board from a browser (WebUSB).
 
 D2XX is FTDI's software, and FTDI's licence for it covers products that use FTDI's own chips; the boards'
 debuggers (BL702, BL616) are FT2232-compatible chips from another maker. If that matters to you, run Zadig
@@ -222,21 +222,11 @@ from `DDR3_OVL`, `DDR3_CHIPDB` and `DDR3_NEXTPNR`). Without `HAS_5A_IDES` (as in
 and the calibration fails; nextpnr main stops at the dynamic delay. `build.json` records the fork commits; results are in
 `reports/report_ddr3_138k_survey.md`.
 
-### In the browser (Web Serial)
+### In the browser
 
-`examples/webserial/index.html` drives a board from a web page, without Python. Open the file directly
-(`file://` works, no web server needed) in a Chromium-based browser (Chrome, Edge): other browsers have no
-Web Serial. The page does not program the board, so program the design first (for example with
-`Overlay("base", board="tangnano9k")`, then `ol.close()`), and the page can use only designs that talk over
-UART (the Tang Nano 9K base).
-
-1. Under "Design file", choose the `.npq` of the design on the board. For the 9K base it is
-   `src/nanopynq/data/designs/tangnano9k-base/base.npq` in this repository. The page checks the file and
-   shows the rule and the place if it is broken.
-2. Press Connect and choose the board's port (the debugger shows two; if there is no answer, try the
-   other one). The page reads the design ID from the board and stops, with the reason, if the board runs
-   another design or a design without an ID.
-3. LEDs, buttons and registers are built from the `.npq`.
+nanopynq has no browser page of its own. For front ends that do not run Python, `sdk/js` has the same `.npq`
+checks, board check and wire protocols (UARTBone, and JTAG over WebUSB) as the Python package; drawing controls
+and handling Web Serial are the front end's own. See `sdk/js/README.md`.
 
 ## Building your own gateware
 
