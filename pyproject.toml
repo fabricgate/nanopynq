@@ -54,7 +54,6 @@ select = ["E", "W", "F", "I", "B", "UP", "RUF"]
 "tests/conftest.py" = ["E501"]
 "tests/test_webserial_js.py" = ["E501"]
 "tests/test_webusb_js.py" = ["E501"]
-"tests/test_pyodide_page.py" = ["E501"]
 
 [tool.ruff.format]
 # Code samples in Markdown keep their hand-aligned comments.
