@@ -222,6 +222,30 @@ from `DDR3_OVL`, `DDR3_CHIPDB` and `DDR3_NEXTPNR`). Without `HAS_5A_IDES` (as in
 and the calibration fails; nextpnr main stops at the dynamic delay. `build.json` records the fork commits; results are in
 `reports/report_ddr3_138k_survey.md`.
 
+### A control panel in Jupyter
+
+```bash
+pip install "nanopynq[ui]"   # adds ipywidgets
+```
+
+```python
+from nanopynq.ui import panel
+p = panel(ol)
+p
+```
+
+The panel is drawn from the design's `.npq`: `gpio_out` pins as toggles, `gpio_in` pins as lamps, and the other
+IPs' registers as a table with Read and Write buttons (and a row per field when the `.npq` describes the bits of
+a register). It never reads a write-only register, and reads a register with `read_effect` only when you act on
+that register (Read, a toggle, or a Write that changes one field). A field is written by reading its register, changing
+that field and writing the register back; a write-only register with fields is written whole, with the fields you
+leave empty as 0.
+
+The lamps are read every 100 ms (`panel(ol, poll_ms=...)`) on the kernel's event loop, which runs only between
+cells or while a cell awaits, so the panel never interleaves with your own reads and writes. Code in another
+thread that uses the same `ol` can: call `p.stop()` first. Polling stops on the first error, for
+example when the board is unplugged.
+
 ### In the browser
 
 nanopynq has no browser page of its own. For front ends that do not run Python, `sdk/js` has the same `.npq`

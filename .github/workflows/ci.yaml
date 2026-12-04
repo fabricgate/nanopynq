@@ -34,6 +34,9 @@ jobs:
       # 追加機能 fabricgate: 本物の SDK を使うテストはここでだけ動く。先に import して、スキップで通らないようにする
       - run: uv sync --frozen --extra fabricgate
       - run: uv run python -c "import fabricgate.sdk" && uv run pytest -q tests/test_fabricgate.py
+      # 追加機能 ui: ipywidgets のパネル。実際のカーネルで動かす試験は、既定でない依存グループ ui-test を使う。先に import して、スキップで通らないようにする
+      - run: uv sync --frozen --extra ui --group ui-test
+      - run: uv run python -c "import ipywidgets, ipykernel, nbclient" && uv run pytest -q tests/test_ui_widgets.py tests/test_ui_kernel.py
 
   toolchain:
     name: Toolchain
