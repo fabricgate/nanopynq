@@ -21,6 +21,8 @@ WARNINGS = ".nanopynq-warnings"
 
 def bundled_boards(name: str) -> list[str]:
     """Boards that ship a bundled design called `name` (folder data/designs/<board>-<name>)."""
+    if not _DESIGNS.is_dir():  # a trimmed install, such as the browser notebook's package, has none
+        return []
     # not glob: `name` is the user's, and "*" or "[" in it are no wildcards
     return sorted(p.name[: -len(name) - 1] for p in _DESIGNS.iterdir() if p.name.endswith(f"-{name}") and p.is_dir())
 
