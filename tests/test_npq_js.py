@@ -36,7 +36,7 @@ runNpqVectors(npq, VECTORS).then(
 
 
 def _compare(results: dict) -> None:
-    assert len(results) == len(VECTORS["cases"]) == 318
+    assert len(results) == len(VECTORS["cases"]) == 357
     wrong = {
         c["name"]: (results[c["name"]], c["expect"]) for c in VECTORS["cases"] if results[c["name"]] != c["expect"]
     }

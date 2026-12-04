@@ -309,7 +309,7 @@ DESIGNS = {
         "spiflash_top.v",
         "spiflash.cst",
         {"tangnano4k": ("base_regs.v", "jtag_bridge.v", "regbus_gpio.v", "spi_master.v", "sysinfo.v")},
-        """  flash_spi: {base: "0x8000", type: "nanopynq:spi_master:1.0", parameters: {sck_hz: 6750000, mode: 0}, registers: {ctrl: {offset: "0x0", width: 3, access: rw}, data: {offset: "0x4", width: 32, access: rw}, status: {offset: "0x8", width: 1, access: ro}}}
+        """  flash_spi: {base: "0x8000", type: "nanopynq:spi_master:1.0", parameters: {sck_hz: 6750000, mode: 0}, registers: {ctrl: {offset: "0x0", width: 3, access: rw}, data: {offset: "0x4", width: 32, access: rw, doc: "a write sends the low N bytes (ctrl) and starts a transfer; a read returns the N bytes received, not the value written"}, status: {offset: "0x8", width: 1, access: ro}}}
 """,
         "",
         None,

@@ -37,7 +37,7 @@ MPSSE commands, the JTAG bridge and the SRAM loading. `tests/test_webusb_js.py` 
 
 ## No board table
 
-A front end needs no table of boards: a `nanopynq-design/2` file carries what the host side takes from
+A front end needs no table of boards: a `nanopynq-design/2` or `/3` file carries what the host side takes from
 `boards.yaml` in Python.
 
 - `link.kind` and `link.baudrate`: `npqConnect.serialOptions(doc)`.

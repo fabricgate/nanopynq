@@ -189,6 +189,26 @@ def test_build_writes_a_loadable_pair_and_a_record(design, tools_ok):
     assert json.loads((design / "build" / "ips.json").read_text()) == bd.load_config(design).ips
 
 
+def test_register_fields_in_the_config_reach_a_format_3_npq_and_leave_the_design_id(design, tools_ok):
+    did = load_npq(bd.build_design(design, run=fake_run)).design_id
+    edit(
+        design,
+        'access = "rw" }\nregisters.period',
+        'access = "rw", fields.enable = { bit_offset = 0, bit_width = 1 } }\nregisters.period',
+    )
+    dist = bd.build_design(design, run=fake_run)
+    assert json.loads((dist / "pwm.npq").read_text())["format"] == "nanopynq-design/3"
+    npq = load_npq(dist)
+    assert npq.design_id == did
+    assert npq.ips["pwm"]["registers"]["ctrl"]["fields"] == {
+        "enable": {"bit_offset": 0, "bit_width": 1, "access": "rw"}
+    }
+    edit(design, "bit_width = 1 }", "bit_width = 2 }")  # past the register width: the build stops on the rule
+    with pytest.raises(NpqError) as e:
+        bd.build_design(design, run=fake_run)
+    assert (e.value.rule, e.value.where) == ("V8", "ips.pwm.registers.ctrl.fields.enable")
+
+
 def test_the_example_builds_from_the_collected_ips(example, tools_ok, capsys):
     npq = load_npq(bd.build_design(example, run=fake_run))
     assert npq.design_id == 0x556FAE35 and list(npq.ips) == ["sys", "leds", "buttons", "pwm"]
