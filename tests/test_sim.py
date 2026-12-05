@@ -163,6 +163,12 @@ def sim_ok(tools_ok, monkeypatch):  # noqa: F811
         (work / "sim.wasm").write_bytes(GOOD)
         return work / "sim.wasm"
 
+    def build_gowin(sources, constraints, board, work, **kw):  # the CLI passes no `run`: no tool may be started
+        work.mkdir(parents=True, exist_ok=True)
+        (work / "fake.fs").write_bytes(b"fake bitstream\n")
+        return work / "fake.fs"
+
+    monkeypatch.setattr(bd, "build_gowin", build_gowin)
     monkeypatch.setattr(bd, "missing_tools", lambda: [])
     monkeypatch.setattr(bd, "ports", lambda netlist, top: PORTS)
     monkeypatch.setattr(bd, "build_sim", build_sim)
