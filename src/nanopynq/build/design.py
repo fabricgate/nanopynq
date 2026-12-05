@@ -1,4 +1,5 @@
-"""`nanopynq build`: a design folder with nanopynq.toml -> dist/<name>.fs + <name>.npq + build.json (spec 5.6).
+"""`nanopynq build`: a design folder with nanopynq.toml -> dist/<name>.fs + <name>.npq + build.json (spec 5.6);
+with --sim also dist/<name>.wasm, the simulation of the same top (build/sim.py).
 
 nanopynq.toml (unknown keys are errors, so a misspelt optional key cannot silently change the .fs):
 
@@ -39,6 +40,9 @@ from nanopynq.build.collect import CollectError as CollectError  # re-exported: 
 from nanopynq.build.collect import collect, elaborate, load_descriptions, merge
 from nanopynq.build.crosscheck import Result, _family, crosscheck
 from nanopynq.build.gowin import UNQUOTABLE, VERILOG_ID, build_gowin
+from nanopynq.build.sim import ABI as SIM_ABI
+from nanopynq.build.sim import SimError as SimError  # re-exported: __main__ catches it from here
+from nanopynq.build.sim import build_sim, check_paths, missing_tools, ports, tool_versions, wrapper
 from nanopynq.doctor import check_yowasp
 from nanopynq.npq import FILE, design_id, write_npq
 
@@ -193,7 +197,8 @@ def _sha256(p: Path) -> str:
 
 def _outputs(folder: Path, name: str) -> list[Path]:
     dist = Path(folder) / "dist"
-    return [dist / f"{name}.fs", dist / f"{name}.npq", dist / "build.json"]
+    # the .wasm also when this build makes none: an older one would sit next to a .npq it was not built with
+    return [dist / f"{name}.fs", dist / f"{name}.npq", dist / f"{name}.wasm", dist / "build.json"]
 
 
 def _clear_outputs(folder: Path) -> None:
@@ -210,8 +215,9 @@ def _clear_outputs(folder: Path) -> None:
 
 def _ips(
     d: Design, board: BoardInfo, work: Path, run: Callable[..., subprocess.CompletedProcess[str]]
-) -> dict[str, dict[str, Any]]:
-    """The ips: collected from the RTL, nanopynq.toml's [ips] over them; shown on stderr, written to build/ips.json."""
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    """The ips: collected from the RTL, nanopynq.toml's [ips] over them; shown on stderr, written to build/ips.json.
+    With them, the elaborated design they were collected from (yosys' JSON)."""
     netlist = elaborate([p for _, p in d.sources], work / "elaborate", top=d.top, family=_family(board), run=run)
     ips, origin, left_out = merge(collect(netlist, load_descriptions(), d.top), d.ips)
     print(f"the ips (from the RTL, or from {CONFIG}):", file=sys.stderr)
@@ -222,22 +228,31 @@ def _ips(
     work.mkdir(parents=True, exist_ok=True)
     # before design_id checks them, to show what failed; default=str: a TOML date breaks a rule there, not here
     (work / "ips.json").write_bytes((json.dumps(ips, indent=2, default=str) + "\n").encode("utf-8"))
-    return ips
+    return ips, netlist
 
 
 def build_design(
-    folder: Path, run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run, check: bool = True
+    folder: Path,
+    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
+    check: bool = True,
+    sim: bool = False,
 ) -> Path:
     """Spec 5.6 for the design in `folder`; returns the dist folder. Raises ConfigError, ToolsMissing, CollectError
     (the ips cannot be collected from the RTL as nanopynq.toml says), NpqError (the ips break a rule of spec 5.9),
     ManifestError (reserved design_id), CrosscheckFailed (the ips do not match the RTL) or BuildError (a tool
     failed; work files in build/). check=False skips the check against the RTL. The check's warnings go to
-    stderr."""
+    stderr. sim=True also builds dist/<name>.wasm (SimError when the top cannot be simulated; ToolsMissing
+    without Verilator and Emscripten on PATH)."""
     _clear_outputs(folder)
     d = load_config(folder)
     ok, msg = check_yowasp()
     if not ok:
         raise ToolsMissing(msg)
+    if sim and missing_tools():
+        raise ToolsMissing(
+            f"nanopynq build --sim needs {', '.join(missing_tools())} on PATH: Verilator and Emscripten (em++), "
+            "which pip does not install"
+        )
     board = get_board(d.board)
     try:  # before the tools run: what the .npq takes from boards.yaml
         family, link = npq_family(board), npq_link(board, "uart")
@@ -247,8 +262,11 @@ def build_design(
     stale = [p.name for p in dist.glob("*.npq") if p.name != f"{d.name}.npq"]
     if stale:  # Overlay(dist) needs exactly one .npq
         raise ConfigError(f"{dist} holds {', '.join(stale)} from an earlier name; delete it and build again")
-    ips = _ips(d, board, work, run)
+    ips, netlist = _ips(d, board, work, run)
     did = design_id(ips)  # also checks the ips (spec 5.4 step 0)
+    if sim:  # a top or a board that cannot be simulated stops here, before the long steps
+        wrapper(d.top, ports(netlist, d.top), board, did)
+        check_paths([p for _, p in d.sources], work / "sim")
     if check:
         res = crosscheck(
             ips,
@@ -275,15 +293,20 @@ def build_design(
     fs = build_gowin(
         [p for _, p in d.sources], d.constraints[1], board, work, top=d.top, seed=d.seed, design_id=did, run=run
     )
+    wasm = (
+        build_sim([p for _, p in d.sources], ports(netlist, d.top), board, work / "sim", d.top, did, run=run)
+        if sim
+        else None
+    )
     dist.mkdir(exist_ok=True)
     out = dist / f"{d.name}.fs"
     try:
         shutil.copyfile(fs, out)
         write_npq(out, d.board, family, link, ips)
-        record = {
+        record: dict[str, Any] = {
             "design": d.name,
             "board": d.board,
-            "command": "nanopynq build",
+            "command": "nanopynq build --sim" if sim else "nanopynq build",
             "nanopynq": _version("nanopynq"),
             "top": d.top,
             "seed": d.seed,
@@ -296,6 +319,14 @@ def build_design(
             "crosscheck": {"skipped": False, "warnings": len(res.warnings)} if check else {"skipped": True},
             "bitstream_sha256": _sha256(out),
         }
+        if wasm is not None:
+            shutil.copyfile(wasm, dist / f"{d.name}.wasm")
+            record["simulation"] = {
+                "file": f"{d.name}.wasm",
+                "sha256": _sha256(dist / f"{d.name}.wasm"),
+                "abi": SIM_ABI,
+                "tools": tool_versions(run),
+            }
         (dist / "build.json").write_bytes((json.dumps(record, indent=2) + "\n").encode("utf-8"))
     except BaseException:  # no .fs without its .npq and build.json
         for p in _outputs(d.folder, d.name):

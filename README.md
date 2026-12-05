@@ -290,6 +290,14 @@ examples/tangnano9k_pwm/dist
   pwm.fs, pwm.npq, build.json
 ```
 
+`nanopynq build --sim` also writes `dist/pwm.wasm`: a simulation of the same Verilog that a front end runs in a
+browser in place of the board (`sdk/js/sim.js`; the interface is `docs/spec_sim_abi.md`). It needs
+[Verilator](https://verilator.org) and [Emscripten](https://emscripten.org) (`em++`) on `PATH`, which pip does not
+install; CI uses Verilator 5.055 and Emscripten 7.0.3. The top is simulated as it is, at the board's clock, with
+`clk`, `uart_rx`, `uart_tx`, `led` and `btn` connected. A design that instantiates vendor primitives (a PLL, HDMI
+serializers) has no simulation and builds without `--sim`. If you distribute a `.wasm`, see
+`THIRD_PARTY_NOTICES.md` for the runtime code it contains.
+
 The `ips` (the IPs as the host sees them, the same fields as in a `.npq`) are collected from your Verilog.
 The build elaborates the design with yosys and makes an IP of every instance of a module nanopynq describes
 (`src/nanopynq/ipdesc/`: `sysinfo`, `regbus_gpio` as `gpio_out` or `gpio_in`, `pwm_timer`). Its base is the

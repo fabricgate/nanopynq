@@ -1,5 +1,5 @@
 # The commands CI runs, for running them locally: https://taskfile.dev
-# `task verify` is what CI's Lint and Unit jobs check; `task test-toolchain` and `task test-sim` are its other jobs.
+# `task verify` is what CI's Lint and Unit jobs check; `task test-toolchain`, `task test-sim` and `task test-simwasm` are its other jobs.
 version: "3"
 
 tasks:
@@ -40,6 +40,12 @@ tasks:
     desc: The cocotb gateware simulations (needs Icarus Verilog 11 or later on PATH)
     cmds:
       - uv run --frozen pytest -q -m sim {{.CLI_ARGS}}
+
+  test-simwasm:
+    desc: nanopynq build --sim and its .wasm in Node (needs Verilator, Emscripten's em++ and node on PATH)
+    cmds:
+      - uv sync --frozen --extra build
+      - uv run --frozen pytest -q -m simwasm {{.CLI_ARGS}}
 
   verify:
     desc: lint, typecheck and the unit tests, as CI's Lint and Unit jobs

@@ -9,6 +9,8 @@ tangnano9k:
   host_link: {kind: uart, baudrate: 115200, usb_vid: 0x0403, usb_pid: 0x6010, exclusive_with_jtag: true}
   io_voltage: {clk: 3.3, uart: 3.3, led: 1.8, btn: 1.8}
   clock_hz: 27000000
+  led_active_low: true
+  btn_active_low: true
 tangnano4k:
   device: GW1NSR-LV4CQN48PC7/I6
   family: null
@@ -30,6 +32,8 @@ tangnano20k:
   uart_link: {baudrate: 115200}  # the BL616's UART on FPGA pins 69 (TX) / 70 (RX): what nanopynq build designs use
   io_voltage: {clk: 3.3, uart: 3.3, led: 3.3, btn: 3.3}
   clock_hz: 27000000
+  led_active_low: true
+  btn_active_low: false
 tangmega138kpro:  # Tang Mega 138K Pro (SOM + Pro Dock) only; the non-Pro Mega 138K and Console 138K share the IDCODE but not the pins
   device: GW5AST-LV138FPG676AC1/I0
   family: null
