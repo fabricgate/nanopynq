@@ -5,7 +5,7 @@ checks (a registry's board page, a desktop app). It is not part of the Python pa
 
 | File | What it is | Mirrors |
 |---|---|---|
-| `npq.js` | Reads a `.npq`: the checks V1-V11 and the design_id (global `npq`) | `src/nanopynq/npq.py` |
+| `npq.js` | Reads a `.npq`: the checks V1-V11, the design_id and the description of each IP (global `npq`) | `src/nanopynq/npq.py` |
 | `connect.js` | The serial settings from a file, and the check that the board runs its design (global `npqConnect`) | the sysinfo check in `src/nanopynq/overlay.py` |
 | `transport/uartbone.js` | LiteX UARTBone client over any port with `write`, `readExactly` and `resetInput` (global `UARTBone`) | `src/nanopynq/transport/uartbone.py` |
 | `transport/jtag.js` | JTAG over the onboard debugger with WebUSB, the JTAG bridge and SRAM loading | `src/nanopynq/transport/mpsse.py`, `jtagbridge.py`, `src/nanopynq/gowin.py` |
@@ -15,6 +15,26 @@ chooses the device and hands it over. The rest runs anywhere JavaScript does. Dr
 handling a Web Serial port are the front end's own: it gives `uartbone.js` its port in the shape above (with
 `sendBreak(ms)` as well, `npqConnect.checkBoard` wakes a silent UART with one break at connect time). A front end
 without WebUSB keeps `jtag.js` and hands it an object shaped like a WebUSB `USBDevice` (below).
+
+## The IP description
+
+`npq.description(name, ip)` turns an IP of a document `readNpq` accepted into the description Python gives
+(`_description` in `src/nanopynq/npq.py`, the shape of `Overlay.ip_dict`), so a front end that draws controls reads
+the file the way Python does:
+
+```js
+const doc = await npq.readNpq(bytes);
+const ips = Object.fromEntries(Object.entries(doc.ips).map(([n, ip]) => [n, npq.description(n, ip)]));
+```
+
+- `phys_addr`, `addr_range` (`0x1000` when the file has none) and each register's `offset` are numbers.
+- A register has `read_effect` only when it is `true`. The host reads such registers, and `wo` ones, only when the
+  user asks (spec 5.3).
+- A register's `doc` and `fields`, a field's `doc` and the IP's `doc` are there only when the file has them. A field
+  without its own `access` gets its register's.
+- `parameters` and `streams` are copied as they are.
+
+`tests/test_npq_js.py` compares it with Python's on every shared input that passes.
 
 ## The USB device `jtag.js` takes
 
