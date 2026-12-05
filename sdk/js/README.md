@@ -32,7 +32,7 @@ const ips = Object.fromEntries(Object.entries(doc.ips).map(([n, ip]) => [n, npq.
   user asks (spec 5.3).
 - A register's `doc` and `fields`, a field's `doc` and the IP's `doc` are there only when the file has them. A field
   without its own `access` gets its register's.
-- `parameters` and `streams` are copied as they are.
+- `parameters` and `streams` are copied as they are, except that `-0` becomes `0` as in Python.
 
 `tests/test_npq_js.py` compares it with Python's on every shared input that passes.
 

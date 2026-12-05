@@ -47,7 +47,8 @@ const files = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8"));
     const { ips } = await npq.readNpq(Buffer.from(b64, "base64"));
     out[name] = Object.fromEntries(Object.entries(ips).map(([n, ip]) => [n, npq.description(n, ip)]));
   }
-  console.log(JSON.stringify(out));
+  // JSON drops a key whose value is undefined and writes -0 as 0: mark both so that they cannot pass for Python's
+  console.log(JSON.stringify(out, (k, v) => (v === undefined ? "<undefined>" : Object.is(v, -0) ? "<-0>" : v)));
 })();
 """
 

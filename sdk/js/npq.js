@@ -390,13 +390,15 @@ const npq = (() => {
   // ---------------------------------------------------------------- the IP description
 
   const only = (o, k) => (has(o, k) ? { [k]: o[k] } : {});
+  const zero = (v) => (v === 0 ? 0 : v); // JSON.parse reads -0 as -0, Python as 0
+  const copy = (o) => Object.fromEntries(entries(o).map(([k, v]) => [k, Array.isArray(v) ? v.map(zero) : zero(v)]));
 
   // The DefaultIP description of an IP of a document readNpq accepted, as _description in src/nanopynq/npq.py builds
   // it (the shape of Overlay.ip_dict): numbers for the addresses, read_effect only when true, doc and fields only
   // when the file has them, a field's access filled in from its register.
   function description(name, ip) {
     const field = (f, access) => ({
-      bit_offset: f.bit_offset,
+      bit_offset: zero(f.bit_offset),
       bit_width: f.bit_width,
       access: has(f, "access") ? f.access : access,
       ...only(f, "doc"),
@@ -414,9 +416,9 @@ const npq = (() => {
       type: ip.type,
       phys_addr: hex(ip.base),
       addr_range: has(ip, "addr_range") ? hex(ip.addr_range) : DEFAULT_ADDR_RANGE,
-      parameters: { ...ip.parameters },
+      parameters: copy(ip.parameters),
       registers: Object.fromEntries(entries(ip.registers).map(([rn, r]) => [rn, register(r)])),
-      streams: Object.fromEntries(entries(ip.streams).map(([sn, s]) => [sn, { ...s }])),
+      streams: Object.fromEntries(entries(ip.streams).map(([sn, s]) => [sn, copy(s)])),
       ...only(ip, "doc"),
     };
   }
