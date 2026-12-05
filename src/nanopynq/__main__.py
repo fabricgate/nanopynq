@@ -12,12 +12,20 @@ def _key_lines(log: str, n: int = 15) -> str:
     return "\n".join(errors[:n] or log.splitlines()[-n:])
 
 
-def build(folder: Path, check: bool = True) -> int:
-    from nanopynq.build.design import CONFIG, CollectError, ConfigError, CrosscheckFailed, ToolsMissing, build_design
+def build(folder: Path, check: bool = True, sim: bool = False) -> int:
+    from nanopynq.build.design import (
+        CONFIG,
+        CollectError,
+        ConfigError,
+        CrosscheckFailed,
+        SimError,
+        ToolsMissing,
+        build_design,
+    )
 
     where = folder / CONFIG
     try:
-        dist = build_design(folder, check=check)
+        dist = build_design(folder, check=check, sim=sim)
     except ToolsMissing as e:
         print(e, file=sys.stderr)
         return 2
@@ -35,7 +43,7 @@ def build(folder: Path, check: bool = True) -> int:
         lines.append(f"The check's files: {folder / 'build' / 'crosscheck'}")
         print("\n".join(lines), file=sys.stderr)
         return 1
-    except (ConfigError, CollectError) as e:
+    except (ConfigError, CollectError, SimError) as e:
         print(f"{where}: {e}", file=sys.stderr)
         return 1
     except ManifestError as e:  # NpqError: rule and place of spec 5.9, the place being the key under [ips]
@@ -48,9 +56,16 @@ def build(folder: Path, check: bool = True) -> int:
         log = folder / "build" / f"{e.step}.log"
         log.write_text(e.log, encoding="utf-8")
         print(f"{e}\n{_key_lines(e.log)}\nthe whole output of the tool: {log}", file=sys.stderr)
+        if e.step.startswith("sim-") and "Cannot find file containing module" in e.log:
+            print(
+                "The simulation is built from the same Verilog as the bitstream. Verilator has no models of vendor "
+                "primitives (PLLs, serializers, ...): such a design builds without --sim.",
+                file=sys.stderr,
+            )
         return 1
     npq = next(dist.glob("*.npq"))
-    print(f"{dist}\n  {npq.stem}.fs, {npq.name}, build.json\n  use it with Overlay({str(dist)!r})")
+    wasm = f"{npq.stem}.wasm, " if sim else ""
+    print(f"{dist}\n  {npq.stem}.fs, {npq.name}, {wasm}build.json\n  use it with Overlay({str(dist)!r})")
     return 0
 
 
@@ -62,9 +77,14 @@ def main(argv: list[str] | None = None, checks: dict[str, Check] | None = None) 
     b = sub.add_parser("build", help="build the design in a folder with nanopynq.toml into its dist/ folder")
     b.add_argument("folder", nargs="?", default=".", type=Path)
     b.add_argument("--no-crosscheck", action="store_true", help="do not check the ips against the RTL before synthesis")
+    b.add_argument(
+        "--sim",
+        action="store_true",
+        help="also build dist/<name>.wasm, a simulation of the design (needs Verilator and Emscripten on PATH)",
+    )
     args = p.parse_args(argv)
     if args.cmd == "build":
-        return build(args.folder, check=not args.no_crosscheck)
+        return build(args.folder, check=not args.no_crosscheck, sim=args.sim)
     return run_checks(checks if checks is not None else default_checks(args.board))
 
 

@@ -19,6 +19,10 @@ class BoardInfo:
     clock_hz: int
     # a UART besides a JTAG host_link (the 20K): {baudrate}; USB IDs from host_link
     uart_link: dict[str, Any] | None = None
+    # the board's LEDs light, and its buttons read pressed, at 0: what nanopynq build --sim needs to give the
+    # simulation logical pins. None: not recorded for the board, which then has no simulation.
+    led_active_low: bool | None = None
+    btn_active_low: bool | None = None
 
 
 def _load() -> dict[str, BoardInfo]:

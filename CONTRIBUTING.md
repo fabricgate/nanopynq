@@ -23,6 +23,7 @@ programming a board needs USB, so do that from the host.
 | `task verify` | `ruff check`, `ruff format --check`, `mypy`, the unit tests | Lint, Unit |
 | `task test-toolchain` | tests that run the pinned YoWASP build tools (slow on the first run) | Toolchain |
 | `task test-sim` | the cocotb simulations of the gateware (Icarus Verilog 14, as in CI) | Sim |
+| `task test-simwasm` | `nanopynq build --sim` and the built `.wasm` run in Node (Verilator and Emscripten on `PATH`) | Sim wasm |
 
 All of them must pass before a pull request is merged. Without `task`, run the commands in `Taskfile.yaml`.
 
