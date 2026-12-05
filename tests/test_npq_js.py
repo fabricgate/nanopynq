@@ -1,14 +1,17 @@
 """Conformance of the browser .npq reader (sdk/js/npq.js) against the shared inputs of
 tests/test_npq_conformance.py, in Node and in headless Chrome (file:// page, so crypto.subtle and TextDecoder are the
-browser's). The place is not compared (spec 5.9)."""
+browser's). The place is not compared (spec 5.9). The IP description is compared with Python's in Node."""
 
 import base64
 import json
 import random
+from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
+from nanopynq.npq import _description, parse_npq
 from tests.jsrun import ROOT, SDK, chrome_dump, node, pre
-from tests.test_npq_conformance import _mutant, _result
+from tests.test_npq_conformance import _contents, _mutant, _result
 
 VECTORS_FILE = Path(__file__).parent / "data" / "npq_vectors.json"
 RUNNER = Path(__file__).parent / "js" / "run_npq_vectors.js"
@@ -33,6 +36,59 @@ runNpqVectors(npq, VECTORS).then(
   (e) => {{ document.getElementById("out").textContent = "crash " + e; }});
 </script>
 """
+
+
+_DESCRIBE = """
+const npq = require(process.argv[1]);
+const files = JSON.parse(require("fs").readFileSync(process.argv[2], "utf8"));
+(async () => {
+  const out = {};
+  for (const [name, b64] of Object.entries(files)) {
+    const { ips } = await npq.readNpq(Buffer.from(b64, "base64"));
+    out[name] = Object.fromEntries(Object.entries(ips).map(([n, ip]) => [n, npq.description(n, ip)]));
+  }
+  // JSON drops a key whose value is undefined and writes -0 as 0: mark both so that they cannot pass for Python's
+  console.log(JSON.stringify(out, (k, v) => (v === undefined ? "<undefined>" : Object.is(v, -0) ? "<-0>" : v)));
+})();
+"""
+
+# What the description does with an IP, each of which some passing input must show
+DESCRIPTION_RULES = {
+    "read_effect true",
+    "read_effect false",
+    "field with access",
+    "field without access",
+    "ip doc",
+    "register doc",
+    "field doc",
+    "streams",
+    "no addr_range",
+    "constructor",
+}
+
+
+def _rules(ips: dict[str, Any]) -> Iterator[str]:
+    """The rules of the description that `ips`, from a passing input, use."""
+    for ipn, ip in ips.items():
+        names = {ipn, *ip.get("parameters", {}), *ip.get("streams", {})}
+        if "doc" in ip:
+            yield "ip doc"
+        if ip.get("streams"):
+            yield "streams"
+        if "addr_range" not in ip:
+            yield "no addr_range"
+        for rn, r in ip.get("registers", {}).items():
+            names |= {rn, *r.get("fields", {})}
+            if "read_effect" in r:
+                yield f"read_effect {str(r['read_effect']).lower()}"
+            if "doc" in r:
+                yield "register doc"
+            for f in r.get("fields", {}).values():
+                yield "field with access" if "access" in f else "field without access"
+                if "doc" in f:
+                    yield "field doc"
+        if "constructor" in names:  # an Object.prototype name: must come out as an own key
+            yield "constructor"
 
 
 def _compare(results: dict) -> None:
@@ -79,6 +135,27 @@ def test_js_reader_agrees_with_python_on_broken_inputs(tmp_path):
     ]
     assert not wrong, wrong[:3]
     assert sum("design_id" in c["expect"] for c in cases) > 20  # some mutants are still read, in both formats
+
+
+def test_js_description_agrees_with_python(tmp_path):
+    """For every input that passes, npq.description gives what _description gives, IP by IP: the same keys, values,
+    types and order. The passing inputs must show every rule of the description, so the comparison keeps covering them
+    when the inputs change."""
+    passing = {c["name"]: _contents(c) for c in VECTORS["cases"] if "design_id" in c["expect"]}
+    want = {}
+    seen: set[str] = set()
+    for name, data in passing.items():
+        ips = parse_npq(data)["ips"]
+        want[name] = {n: _description(n, ip) for n, ip in ips.items()}
+        seen.update(_rules(ips))
+    assert DESCRIPTION_RULES - seen == set()
+    file = tmp_path / "passing.json"
+    file.write_text(json.dumps({n: base64.b64encode(d).decode() for n, d in passing.items()}), encoding="utf-8")
+    got = json.loads(node(_DESCRIBE, str(SDK / "npq.js"), str(file)))
+    assert got.keys() == want.keys()
+    # json.dumps tells true from 1 and keeps the order, which == on dicts does not
+    wrong = [n for n in want if json.dumps(got[n]) != json.dumps(want[n])]
+    assert not wrong, [(n, got[n], want[n]) for n in wrong[:2]]
 
 
 def test_bundled_base_npq_in_node():
