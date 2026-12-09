@@ -11,6 +11,10 @@ updates:
     ignore:
       - dependency-name: "yowasp-*"
     groups:
+      # types-* のスタブは 4 つ目の版番号(6.0.12.YYYYMMDD)が変わる。Dependabot はこれを minor とも patch とも
+      # 数えないので、1 パッケージ 1 本の PR で来ていた。mypy にしか使わないので major も含めてまとめる。
+      type-stubs:
+        patterns: ["types-*"]
       python-minor-patch:
         patterns: ["*"]
         update-types: ["minor", "patch"]
