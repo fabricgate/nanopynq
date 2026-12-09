@@ -11,6 +11,12 @@ on:
 permissions:
   contents: read
 
+# PR は新しい push で古い実行を止める。main への push は止めず、どのマージで壊れたかを追えるようにする。
+# release.yaml から呼ばれたときは group が呼び出し側の release-<tag> と別になるので、待ち合って止まることはない。
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint:
     name: Lint
