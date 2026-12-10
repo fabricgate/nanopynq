@@ -9,9 +9,9 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
-from nanopynq.npq import _description, parse_npq
+from nanopynq.npq import _compute_id, _description, parse_npq
 from tests.jsrun import ROOT, SDK, chrome_dump, node, pre
-from tests.test_npq_conformance import _contents, _mutant, _result
+from tests.test_npq_conformance import CASES, _contents, _mutant, _result
 
 VECTORS_FILE = Path(__file__).parent / "data" / "npq_vectors.json"
 RUNNER = Path(__file__).parent / "js" / "run_npq_vectors.js"
@@ -64,7 +64,43 @@ DESCRIPTION_RULES = {
     "streams",
     "no addr_range",
     "constructor",
+    "-0 list item",
+    "-0 stream value",
+    "-0 bit_offset",
 }
+
+# -0 where the shared inputs have none: (the shared input, its text, the same with -0). JSON.parse keeps -0, Python
+# reads 0, and each of the three goes through its own code in npq.description.
+MINUS_ZERO_INPUTS = {
+    "minus_zero_list_item": ("list_parameters", '"clkout_126m", 3,', '"clkout_126m", -0,'),
+    "minus_zero_stream_value": ("stream_scalar_items", '"count": -3', '"count": -0'),
+    "minus_zero_bit_offset": ("v3_fields", '"led0": {"bit_offset": 0,', '"led0": {"bit_offset": -0,'),
+}
+MINUS_ZERO = object()  # what _minus_zero_rules reads -0 as: no value of an input is equal to it
+
+
+def _minus_zero_input(case: str, old: str, new: str) -> bytes:
+    """The shared input `case` with `old` written as `new`, and the design_id of what it then holds."""
+    text = CASES[case]["text"]
+    assert text.count(old) == 1
+    text = text.replace(old, new)
+    doc = json.loads(text)
+    assert text.count(doc["design_id"]) == 1
+    return text.replace(doc["design_id"], f"0x{_compute_id(doc['ips']):08x}").encode("utf-8")
+
+
+def _minus_zero_rules(data: bytes) -> Iterator[str]:
+    """The places of a passing input that have -0 and their own code in npq.description. From the text: parse_npq
+    gives 0 for -0, as Python's json does."""
+    doc = json.loads(data, parse_int=lambda s: MINUS_ZERO if s == "-0" else int(s))
+    for ip in doc["ips"].values():
+        if any(MINUS_ZERO in v for v in ip.get("parameters", {}).values() if type(v) is list):
+            yield "-0 list item"
+        if any(v is MINUS_ZERO for s in ip.get("streams", {}).values() for v in s.values()):
+            yield "-0 stream value"
+        fields = [f for r in ip.get("registers", {}).values() for f in r.get("fields", {}).values()]
+        if any(f["bit_offset"] is MINUS_ZERO for f in fields):
+            yield "-0 bit_offset"
 
 
 def _rules(ips: dict[str, Any]) -> Iterator[str]:
@@ -138,16 +174,17 @@ def test_js_reader_agrees_with_python_on_broken_inputs(tmp_path):
 
 
 def test_js_description_agrees_with_python(tmp_path):
-    """For every input that passes, npq.description gives what _description gives, IP by IP: the same keys, values,
-    types and order. The passing inputs must show every rule of the description, so the comparison keeps covering them
-    when the inputs change."""
+    """For every input that passes, and those of MINUS_ZERO_INPUTS, npq.description gives what _description gives, IP
+    by IP: the same keys, values, types and order. These inputs must show every rule of the description, so the
+    comparison keeps covering them when the inputs change."""
     passing = {c["name"]: _contents(c) for c in VECTORS["cases"] if "design_id" in c["expect"]}
+    passing |= {name: _minus_zero_input(*how) for name, how in MINUS_ZERO_INPUTS.items()}
     want = {}
     seen: set[str] = set()
     for name, data in passing.items():
         ips = parse_npq(data)["ips"]
         want[name] = {n: _description(n, ip) for n, ip in ips.items()}
-        seen.update(_rules(ips))
+        seen.update(_rules(ips), _minus_zero_rules(data))
     assert DESCRIPTION_RULES - seen == set()
     file = tmp_path / "passing.json"
     file.write_text(json.dumps({n: base64.b64encode(d).decode() for n, d in passing.items()}), encoding="utf-8")
