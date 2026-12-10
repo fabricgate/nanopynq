@@ -13,7 +13,7 @@ version's page, press **Open the panel**, then **Write to the board**, **Connect
 | --- | --- | --- |
 | `pwm` | `0x7000` | the PWM timer, on LED 5 |
 | `leds` | `0x1000` | LEDs 0-4 |
-| `buttons` | `0x2000` | buttons S1 and S2 |
+| `buttons` | `0x2000` | buttons on pins 3 and 4 (`buttons[0]` is printed S2 on current 9K boards; `buttons[1]` is S1) |
 | `sys` | `0x0` | design information |
 
 The registers of `pwm` (byte offsets):
