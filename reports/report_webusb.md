@@ -1,5 +1,7 @@
 # WebUSB で、ブラウザからの書き込みと 4K / 20K の操作ができるか(#23、2026-11-19、20K と 9K)
 
+> 注: 本文中の `examples/webusb/` は `#68` で退役済みです。ブラウザ向け JTAG/WebUSB 実装は `sdk/js/transport/jtag.js` に移行されています。
+
 ## 結論
 - **書き込み(SRAM)は、できる(条件つき)。** Tang Nano 20K と 9K に、Chrome(Windows)から `.fs` を SRAM へ書き込めた。openFPGALoader は使っていない。
   - 条件: Chromium 系のブラウザであること。確かめたのは、Windows で Interface 0 のドライバを WinUSB(Zadig)にした状態だけ。これは nanopynq が JTAG を使うときと同じ設定。既定のドライバのままで動くかは確かめていない(5 章)。
