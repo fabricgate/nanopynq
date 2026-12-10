@@ -1,8 +1,9 @@
 // Drive a page in a fresh Chrome profile (on DISPLAY :20) over CDP. Usage: node cdp.mjs <url> '<json steps>'
 // steps: ["click", id] | ["file", id, path] | ["wait", ms] | ["until", "a|b", ms] | ["log"] | ["eval", js]
-// e.g. node cdp.mjs file://$PWD/examples/webusb/index.html \
+// e.g. node cdp.mjs file:///abs/path/to/webusb-page.html \
 //   '[["click","connect"],["until","opened|error",150000],["file","fs","/abs/base.fs"],["click","load"],
 //     ["until","loaded|error: ",60000],["click","bridge"],["until","round trip|error: ",30000],["log"]]'
+// (Historical note: examples/webusb/index.html used during P0 was retired in #68; the JS transport lives in sdk/js/transport/jtag.js.)
 // Chrome 157 did not raise the WebUSB chooser in the DeviceAccess domain: pick the device on the screen,
 // e.g. with x.py (shot, then click the device and the connect button).
 import { spawn } from "node:child_process";
