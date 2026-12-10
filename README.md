@@ -11,7 +11,7 @@ over its onboard USB-UART, like the 9K.
 from nanopynq import Overlay
 ol = Overlay("base", board="tangnano9k")
 ol.leds[0].on()
-ol.buttons[0].read()
+ol.buttons[0].read()  # pin 3 (printed S2 on current 9K boards); buttons[1] is pin 4 (S1). 1 while pressed
 ```
 
 ## Getting Started
@@ -88,6 +88,10 @@ Install it with `sudo apt install openfpgaloader` (Linux) or, in an MSYS2 UCRT64
 
 Open `examples/01_blink.ipynb` in Jupyter and run it from the top. It runs the four lines
 above, then blinks an LED.
+
+On current Tang Nano 9K boards, `buttons[0]` (pin 3) is the button printed **S2** and `buttons[1]`
+(pin 4) is printed **S1** (Sipeed's schematic kept the old net names after the 2022-10 silkscreen fix;
+nanopynq keeps pin 3 as `buttons[0]` for compatibility).
 
 If `Overlay(...)` raises `BoardNotResponding`, unplug and re-plug the USB cable, then run
 `Overlay("base", board="tangnano9k")` again: it programs the board first and then opens the port.
